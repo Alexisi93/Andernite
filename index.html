@@ -1,0 +1,4449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Asset BR Showcase</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #1d4e68;
+            color: #fefce8;
+            font-family: 'Inter', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: default;
+            background-color: #6a8947;
+        }
+        canvas.in-game {
+            cursor: none;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.25rem;
+            z-index: 10;
+        }
+        .font-display {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+        }
+        /* Cohesive Woodland-Timber & Brass Illustrated Game UI */
+        .game-panel {
+            background: linear-gradient(180deg, rgba(46, 58, 42, 0.93) 0%, rgba(28, 37, 27, 0.96) 100%);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(217, 179, 108, 0.48);
+            border-radius: 14px;
+            padding: 0.9rem 1.2rem;
+            box-shadow: 0 10px 26px rgba(10, 18, 10, 0.48), inset 0 1px 0 rgba(254, 243, 199, 0.18);
+            pointer-events: auto;
+        }
+        .wood-btn {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            border: 2px solid #fef08a;
+            color: #291203;
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            box-shadow: 0 4px 0 #78350f, 0 8px 18px rgba(0, 0, 0, 0.35);
+            transition: transform 0.08s ease, filter 0.12s ease;
+        }
+        .wood-btn:hover {
+            filter: brightness(1.06);
+        }
+        .wood-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #78350f, 0 4px 10px rgba(0, 0, 0, 0.35);
+        }
+        .leaf-btn {
+            background: linear-gradient(180deg, #3f523a 0%, #2a3827 100%);
+            border: 1.5px solid rgba(217, 179, 108, 0.45);
+            color: #fef3c7;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+        .leaf-btn:hover {
+            background: linear-gradient(180deg, #4d6447 0%, #344530 100%);
+            border-color: #fde047;
+        }
+        kbd {
+            background: rgba(254, 243, 199, 0.16);
+            color: #fef3c7;
+            padding: 0.1rem 0.38rem;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.82em;
+            margin: 0 0.15rem;
+            border: 1px solid rgba(217, 179, 108, 0.35);
+            border-bottom: 2px solid rgba(15, 23, 15, 0.55);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- MAIN MENU & TRYSTERO MULTIPLAYER LOBBY OVERLAY -->
+    <div id="main-menu-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-emerald-950/55 via-stone-950/45 to-emerald-950/70 backdrop-blur-[3px]">
+        <div class="game-panel max-w-xl w-full !p-6 md:!p-7 border-amber-300/60">
+            <!-- Header Banner -->
+            <div class="flex items-center justify-between gap-3 pb-4 border-b border-amber-200/15">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border-2 border-yellow-200 flex items-center justify-center shadow-lg">
+                        <svg class="w-7 h-7 text-amber-950" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2L4 6v6c0 5.25 3.4 10.15 8 11.4 4.6-1.25 8-6.15 8-11.4V6l-8-4zm0 4.2l4.8 2.4v3.4c0 3.5-2.05 6.8-4.8 7.9-2.75-1.1-4.8-4.4-4.8-7.9V8.6L12 6.2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-2xl md:text-3xl font-bold tracking-wide text-amber-200 drop-shadow">WILDWOOD ROYALE</h1>
+                        <p class="text-xs text-emerald-200/85 font-medium">2.5D Illustrated Battle Royale &bull; Trystero P2P Multiplayer</p>
+                    </div>
+                </div>
+                <span id="mp-status-pill" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-900/80 border border-emerald-400/40 text-emerald-200">
+                    P2P READY
+                </span>
+            </div>
+
+            <!-- Player Callsign & Room Setup -->
+            <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                    <label for="input-player-name" class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/85 mb-1">Player Callsign</label>
+                    <input id="input-player-name" type="text" maxlength="16" value="Ranger_01"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/65 border border-amber-300/35 text-amber-100 font-semibold text-sm focus:outline-none focus:border-amber-300" />
+                </div>
+                <div>
+                    <label for="input-room-code" class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/85 mb-1">Multiplayer Room Code</label>
+                    <div class="flex gap-1.5">
+                        <input id="input-room-code" type="text" maxlength="18" value="GROVE-1"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/65 border border-amber-300/35 text-amber-100 font-mono font-bold text-sm uppercase focus:outline-none focus:border-amber-300" />
+                        <button id="btn-join-room" type="button" class="leaf-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
+                            Join
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Room Actions & Live Peer Roster -->
+            <div class="mt-4 p-3.5 rounded-xl bg-stone-950/45 border border-amber-200/15">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-xs font-bold text-amber-200/90">Squad / Room Roster (<span id="lobby-player-count">1</span>)</span>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-random-room" type="button" class="leaf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                            New Room
+                        </button>
+                        <button id="btn-copy-room" type="button" class="leaf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                            Copy Code
+                        </button>
+                    </div>
+                </div>
+                <div id="lobby-roster-list" class="flex flex-wrap gap-1.5 text-xs">
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-800/60 border border-emerald-400/40 text-emerald-100 font-semibold">Ranger_01 (You)</span>
+                </div>
+                <p id="lobby-helper-text" class="text-[11px] text-amber-100/70 mt-2">
+                    Share the Room Code with friends to play together live via Trystero, or deploy immediately!
+                </p>
+            </div>
+
+            <!-- Match Rules Strip -->
+            <div class="mt-4 grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div class="p-2 rounded-xl bg-emerald-950/55 border border-emerald-400/20">
+                    <div class="font-bold text-amber-200">2:00 GRACE</div>
+                    <div class="text-emerald-200/75">Resets Each Zone</div>
+                </div>
+                <div class="p-2 rounded-xl bg-emerald-950/55 border border-emerald-400/20">
+                    <div class="font-bold text-amber-200">5 LANDMARKS</div>
+                    <div class="text-emerald-200/75">3-Layer Interiors</div>
+                </div>
+                <div class="p-2 rounded-xl bg-emerald-950/55 border border-emerald-400/20">
+                    <div class="font-bold text-amber-200">BUILD &amp; LOOT</div>
+                    <div class="text-emerald-200/75">Wood, Brick &amp; Metal</div>
+                </div>
+            </div>
+
+            <!-- Primary Deploy CTA -->
+            <div class="mt-5 flex items-center gap-3">
+                <button id="btn-deploy-game" type="button" class="wood-btn w-full py-3.5 rounded-2xl text-lg font-bold tracking-wider uppercase cursor-pointer">
+                    Deploy To Island
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="ui-layer" class="hidden">
+        <div class="flex justify-between items-start gap-3">
+            <!-- Top-Left: Match Telemetry, Storm Phase & Collapsible Controls -->
+            <div class="game-panel max-w-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-display text-lg font-bold text-amber-200 tracking-wide">WILDWOOD ROYALE</h1>
+                            <span id="hud-room-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-900/90 border border-emerald-400/40 text-emerald-200">SOLO</span>
+                        </div>
+                        <p id="hud-landmark-label" class="text-xs text-emerald-200/85 font-medium">Central Crossroads &bull; 1 Alive</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-toggle-keys" type="button" class="leaf-btn text-[11px] font-bold px-2.5 py-1.5 rounded-lg">
+                            [H] Keys
+                        </button>
+                        <button id="btn-open-menu" type="button" class="leaf-btn text-[11px] font-bold px-2.5 py-1.5 rounded-lg">
+                            [M] Menu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Storm Grace Period & Zone Status -->
+                <div class="mt-2.5 pt-2.5 border-t border-amber-200/15 flex items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span id="storm-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#4ade80]"></span>
+                        <span id="storm-status-label" class="font-bold text-amber-100">PHASE 1 &bull; GRACE PERIOD</span>
+                    </div>
+                    <span id="storm-clock-text" class="font-mono font-extrabold px-2 py-0.5 rounded-md bg-stone-950/75 border border-amber-300/30 text-amber-200">02:00</span>
+                </div>
+
+                <!-- Collapsible Keybinds Drawer -->
+                <div id="hud-keys-drawer" class="hidden mt-3 pt-2.5 border-t border-amber-200/15 space-y-1.5 text-xs text-amber-100/90">
+                    <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move &bull; <kbd>Shift</kbd> Sprint &bull; <kbd>C</kbd> Slide</p>
+                    <p><kbd>Mouse</kbd> Aim &bull; <kbd>Left Click</kbd> Shoot / Harvest / Use</p>
+                    <p><kbd>Right Click</kbd>/<kbd>V</kbd> Build (10 Wood) &bull; <kbd>B</kbd> Blueprint</p>
+                    <p><kbd>1</kbd>-<kbd>5</kbd>/<kbd>Scroll</kbd> Hotbar &bull; <kbd>Q</kbd> Pickaxe &bull; <kbd>R</kbd> Reload</p>
+                    <p><kbd>F</kbd> Inspect &bull; <kbd>E</kbd> Open / Loot &bull; <kbd>G</kbd>/<kbd>X</kbd> Drop</p>
+                    <p class="text-amber-300"><kbd>I</kbd> Hold Asset Inspector</p>
+                </div>
+            </div>
+            
+            <!-- Top-Right: Equipped Item, Vitals & Materials -->
+            <div class="game-panel min-w-[258px]">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-amber-200/75 mb-1">Equipped Item</h2>
+                <div id="weapon-display" class="text-base font-bold text-amber-50 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-orange-500 shadow-[0_0_8px_#f97316]"></span>
+                    Assault Rifle
+                </div>
+                <div class="flex justify-between items-center mt-1.5 text-xs font-mono">
+                    <span id="ammo-display" class="text-amber-100 font-bold text-sm">30 / 30</span>
+                    <span id="reload-status" class="text-amber-300 font-bold hidden">RELOADING...</span>
+                </div>
+                <div class="w-full bg-stone-950/80 h-2 rounded-full mt-1.5 overflow-hidden border border-amber-200/15">
+                    <div id="recoil-bar" class="bg-amber-400 h-full w-0 transition-all duration-75"></div>
+                </div>
+                <div class="flex justify-between items-center mt-2.5 text-[11px] font-bold uppercase tracking-wider text-amber-200/75">
+                    <span>Stamina</span>
+                    <span id="move-state-label" class="text-emerald-300 font-semibold">READY</span>
+                </div>
+                <div class="w-full bg-stone-950/80 h-1.5 rounded-full mt-1 overflow-hidden">
+                    <div id="stamina-bar" class="bg-emerald-400 h-full w-full transition-all duration-75"></div>
+                </div>
+
+                <!-- Shield & Health Status -->
+                <div class="mt-2.5 grid grid-cols-2 gap-2 text-[11px] font-mono">
+                    <div>
+                        <div class="flex justify-between text-sky-300 mb-0.5 font-bold"><span>SHIELD</span><span id="shield-text">50</span></div>
+                        <div class="w-full bg-stone-950/80 h-2 rounded-full overflow-hidden border border-sky-400/20">
+                            <div id="shield-bar" class="bg-sky-400 h-full w-1/2 transition-all duration-150"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-emerald-300 mb-0.5 font-bold"><span>HEALTH</span><span id="hp-text">100</span></div>
+                        <div class="w-full bg-stone-950/80 h-2 rounded-full overflow-hidden border border-emerald-400/20">
+                            <div id="hp-bar" class="bg-emerald-400 h-full w-full transition-all duration-150"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Harvested Materials HUD -->
+                <div class="mt-3 pt-2.5 border-t border-amber-200/15 grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                    <div class="bg-amber-950/75 border border-amber-500/40 rounded-lg py-1.5 px-1">
+                        <div class="text-[10px] uppercase tracking-wider text-amber-300">Wood</div>
+                        <div id="mat-wood" class="text-sm font-extrabold text-amber-100">30</div>
+                    </div>
+                    <div class="bg-stone-800/80 border border-rose-400/40 rounded-lg py-1.5 px-1">
+                        <div class="text-[10px] uppercase tracking-wider text-rose-300">Brick</div>
+                        <div id="mat-brick" class="text-sm font-extrabold text-rose-100">0</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-sky-400/40 rounded-lg py-1.5 px-1">
+                        <div class="text-[10px] uppercase tracking-wider text-sky-300">Metal</div>
+                        <div id="mat-metal" class="text-sm font-extrabold text-sky-100">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom-Center 5-Slot Fortnite-Style Interactive Hotbar -->
+        <div class="flex flex-col items-center gap-1.5 mb-1">
+            <div id="hotbar-hint" class="text-[11px] font-semibold text-amber-100 bg-stone-950/80 px-3.5 py-1 rounded-full border border-amber-300/35 shadow">
+                Click slots to select &bull; Right-Click/Shift-Click to swap &bull; <kbd>G</kbd>/<kbd>X</kbd> Drop
+            </div>
+            <div id="hotbar-container" class="game-panel !p-2 flex items-center gap-2"></div>
+        </div>
+    </div>
+
+<!-- TRYSTERO P2P MULTIPLAYER BRIDGE -->
+<script type="module">
+    const APP_ID = 'wildwood-royale-br-v1';
+    const remotePeers = new Map();
+    let room = null;
+    let sendStateAction = null;
+    let sendEventAction = null;
+    let currentRoomId = 'GROVE-1';
+    let localName = 'Ranger_01';
+
+    function updateLobbyUI(statusText, isConnected = true) {
+        const pill = document.getElementById('mp-status-pill');
+        const roster = document.getElementById('lobby-roster-list');
+        const countEl = document.getElementById('lobby-player-count');
+        const hudBadge = document.getElementById('hud-room-badge');
+
+        if (pill) {
+            pill.textContent = statusText;
+            pill.className = isConnected
+                ? 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-900/80 border border-emerald-400/40 text-emerald-200'
+                : 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-900/80 border border-amber-400/40 text-amber-200';
+        }
+        const total = 1 + remotePeers.size;
+        if (countEl) countEl.textContent = `${total}`;
+        if (hudBadge) {
+            hudBadge.textContent = remotePeers.size > 0
+                ? `${currentRoomId} • ${total} ONLINE`
+                : `${currentRoomId} • SOLO`;
+        }
+        if (roster) {
+            const tags = [`<span class="px-2.5 py-1 rounded-lg bg-emerald-800/65 border border-emerald-400/45 text-emerald-100 font-semibold">${escapeHtml(localName)} (You)</span>`];
+            remotePeers.forEach((peer, peerId) => {
+                tags.push(`<span class="px-2.5 py-1 rounded-lg bg-amber-900/65 border border-amber-400/45 text-amber-100 font-semibold">${escapeHtml(peer.name || peerId.slice(0, 6))}</span>`);
+            });
+            roster.innerHTML = tags.join('');
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    async function connectTrysteroRoom(roomId, playerName) {
+        currentRoomId = (roomId || 'GROVE-1').trim().toUpperCase();
+        localName = (playerName || 'Ranger_01').trim() || 'Ranger_01';
+
+        if (room) {
+            try { room.leave(); } catch (_) {}
+            room = null;
+        }
+        remotePeers.clear();
+        updateLobbyUI('CONNECTING P2P...', true);
+
+        try {
+            const { joinRoom } = await import('https://esm.run/trystero/torrent');
+            room = joinRoom({ appId: APP_ID }, currentRoomId);
+
+            const [sendState, getState] = room.makeAction('pState');
+            const [sendEvent, getEvent] = room.makeAction('pEvent');
+            sendStateAction = sendState;
+            sendEventAction = sendEvent;
+
+            room.onPeerJoin(peerId => {
+                remotePeers.set(peerId, {
+                    id: peerId,
+                    name: `Ranger_${peerId.slice(0, 4)}`,
+                    x: 2000,
+                    y: 2020,
+                    targetX: 2000,
+                    targetY: 2020,
+                    angle: 0,
+                    weaponId: 'ar',
+                    hp: 100,
+                    shield: 50,
+                    isSliding: false,
+                    isSwinging: false,
+                    swingDir: 1,
+                    walkTime: 0,
+                    lastSeen: performance.now()
+                });
+                updateLobbyUI(`ROOM: ${currentRoomId}`, true);
+            });
+
+            room.onPeerLeave(peerId => {
+                remotePeers.delete(peerId);
+                updateLobbyUI(`ROOM: ${currentRoomId}`, true);
+            });
+
+            getState((data, peerId) => {
+                let peer = remotePeers.get(peerId);
+                if (!peer) {
+                    peer = { id: peerId, x: data.x, y: data.y, walkTime: 0 };
+                    remotePeers.set(peerId, peer);
+                }
+                const prevName = peer.name;
+                peer.name = data.name || peer.name || `Ranger_${peerId.slice(0, 4)}`;
+                peer.targetX = data.x;
+                peer.targetY = data.y;
+                peer.angle = data.angle;
+                peer.weaponId = data.weaponId || 'ar';
+                peer.hp = data.hp ?? 100;
+                peer.shield = data.shield ?? 50;
+                peer.isSliding = !!data.isSliding;
+                peer.isSwinging = !!data.isSwinging;
+                peer.swingDir = data.swingDir || 1;
+                peer.lastSeen = performance.now();
+                if (prevName !== peer.name) updateLobbyUI(`ROOM: ${currentRoomId}`, true);
+            });
+
+            getEvent((ev, peerId) => {
+                if (window.onRemoteGameEvent) {
+                    window.onRemoteGameEvent(ev, peerId, remotePeers.get(peerId));
+                }
+            });
+
+            updateLobbyUI(`ROOM: ${currentRoomId}`, true);
+        } catch (err) {
+            updateLobbyUI('OFFLINE SOLO MODE', false);
+        }
+    }
+
+    window.Multiplayer = {
+        connect: connectTrysteroRoom,
+        getPeers: () => remotePeers,
+        getLocalName: () => localName,
+        sendState: (payload) => {
+            if (sendStateAction && remotePeers.size > 0) {
+                try { sendStateAction({ ...payload, name: localName }); } catch (_) {}
+            }
+        },
+        sendEvent: (ev) => {
+            if (sendEventAction && remotePeers.size > 0) {
+                try { sendEventAction(ev); } catch (_) {}
+            }
+        }
+    };
+
+    // Auto-connect default room on load
+    connectTrysteroRoom('GROVE-1', 'Ranger_01');
+</script>
+
+<script>
+/**
+ * ==========================================
+ * 1. PROCEDURAL SVG ASSET DEFINITIONS
+ * ==========================================
+ * NOTE: All SVG models are preserved verbatim without modification.
+ */
+const SVGS = {
+    // Lower Player Layer: Symmetrical Tactical Backpack, Armor Vest & Shoulder Pads (64x64)
+    playerBody: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+            <defs>
+                <linearGradient id="packGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#475569"/>
+                </linearGradient>
+                <linearGradient id="vestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3b82f6"/>
+                    <stop offset="60%" stop-color="#2563eb"/>
+                    <stop offset="100%" stop-color="#1d4ed8"/>
+                </linearGradient>
+            </defs>
+            <!-- Centered Tactical Backpack (Left/Rear side, symmetric on Y=32) -->
+            <rect x="8" y="18" width="13" height="28" rx="4" fill="url(#packGrad)" stroke="#0f172a" stroke-width="2"/>
+            <rect x="10" y="21" width="4" height="9" rx="1.5" fill="#64748b"/>
+            <rect x="10" y="34" width="4" height="9" rx="1.5" fill="#64748b"/>
+            <!-- Torso & Tactical Vest -->
+            <ellipse cx="31" cy="32" rx="15" ry="18" fill="url(#vestGrad)" stroke="#0f172a" stroke-width="2.2"/>
+            <!-- Shoulder Armor Pads -->
+            <rect x="25" y="11" width="12" height="8" rx="3.5" fill="#475569" stroke="#0f172a" stroke-width="1.8"/>
+            <rect x="25" y="45" width="12" height="8" rx="3.5" fill="#475569" stroke="#0f172a" stroke-width="1.8"/>
+        </svg>
+    `,
+    // Upper Player Layer: Combat Helmet & Tinted Tactical Visor (64x64)
+    playerHead: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+            <defs>
+                <radialGradient id="helmetGrad" cx="40%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#64748b"/>
+                    <stop offset="65%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#1e293b"/>
+                </radialGradient>
+                <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0284c7"/>
+                    <stop offset="60%" stop-color="#38bdf8"/>
+                    <stop offset="100%" stop-color="#bae6fd"/>
+                </linearGradient>
+            </defs>
+            <!-- Comms Headset Earcups -->
+            <rect x="27" y="16" width="9" height="5" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+            <rect x="27" y="43" width="9" height="5" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+            <!-- Main Helmet Dome -->
+            <circle cx="32" cy="32" r="13.5" fill="url(#helmetGrad)" stroke="#0f172a" stroke-width="2.2"/>
+            <!-- Forward Tactical Visor -->
+            <path d="M 38 22.5 Q 46.5 32 38 41.5 L 35 39 Q 41 32 35 25 Z" fill="url(#visorGrad)" stroke="#0f172a" stroke-width="1.3"/>
+            <!-- Helmet Crown Ridge -->
+            <line x1="21" y1="32" x2="34" y2="32" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+        </svg>
+    `,
+    // Gloved Tactical Hand (16x16)
+    hand: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="5.5" fill="#f1c27d" stroke="#0f172a" stroke-width="1.8"/>
+            <path d="M 4.5 5.5 Q 8 4 11.5 5.5" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+    `,
+    // Tactical Combat Boot (18x12)
+    boot: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="12" viewBox="0 0 18 12">
+            <rect x="2" y="2" width="14" height="8" rx="3.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.6"/>
+            <path d="M 11 2.5 L 14 2.5 Q 16 6 14 9.5 L 11 9.5 Z" fill="#334155"/>
+        </svg>
+    `,
+    // Pickaxe-Grade Tactical Assault Rifle (104x32)
+    ar: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="104" height="32" viewBox="0 0 104 32">
+            <defs>
+                <linearGradient id="arBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#64748b"/>
+                    <stop offset="50%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#1e293b"/>
+                </linearGradient>
+                <linearGradient id="arTanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#d97706"/>
+                    <stop offset="100%" stop-color="#92400e"/>
+                </linearGradient>
+            </defs>
+            <!-- Adjustable Tactical Stock -->
+            <path d="M 4 10 L 22 11 L 22 21 L 4 23 Q 2 16.5 4 10 Z" fill="url(#arTanGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <!-- Heavy Fluted Barrel & Compensator -->
+            <rect x="68" y="13.5" width="24" height="5" rx="1" fill="#475569" stroke="#0f172a" stroke-width="1.5"/>
+            <rect x="91" y="12.5" width="8" height="7" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+            <!-- Vented M-LOK Handguard -->
+            <rect x="44" y="11" width="26" height="10" rx="2" fill="url(#arTanGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <line x1="48" y1="16" x2="66" y2="16" stroke="#451a03" stroke-width="2" stroke-dasharray="3,2"/>
+            <!-- Upper & Lower Receiver -->
+            <rect x="20" y="10.5" width="26" height="11" rx="2" fill="url(#arBodyGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <!-- Picatinny Rail & Holographic Sight -->
+            <rect x="26" y="12" width="12" height="8" rx="1.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.1"/>
+            <line x1="32" y1="13" x2="32" y2="19" stroke="#f97316" stroke-width="1.4"/>
+            <!-- Ejection Port & Brass Deflector -->
+            <rect x="30" y="11.5" width="8" height="3" rx="0.8" fill="#0f172a"/>
+        </svg>
+    `,
+    // Pickaxe-Grade Pump Shotgun (102x30)
+    shotgun: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="102" height="30" viewBox="0 0 102 30">
+            <defs>
+                <linearGradient id="sgWoodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#b45309"/>
+                    <stop offset="50%" stop-color="#92400e"/>
+                    <stop offset="100%" stop-color="#451a03"/>
+                </linearGradient>
+                <linearGradient id="sgSteelGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#64748b"/>
+                    <stop offset="50%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+            </defs>
+            <!-- Classic Hardwood Stock -->
+            <path d="M 3 9.5 L 24 11 L 24 19 L 3 21.5 Q 1.5 15.5 3 9.5 Z" fill="url(#sgWoodGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <!-- Under-Barrel Magazine Tube -->
+            <rect x="44" y="15.5" width="44" height="4" rx="1.5" fill="#334155" stroke="#0f172a" stroke-width="1.3"/>
+            <!-- Heavy Blued-Steel Barrel -->
+            <rect x="42" y="11" width="51" height="5.5" rx="1.5" fill="url(#sgSteelGrad)" stroke="#0f172a" stroke-width="1.6"/>
+            <!-- Brass Front Bead Sight -->
+            <circle cx="90" cy="13.7" r="1.5" fill="#facc15"/>
+            <!-- Steel Receiver & Shell Loading Port -->
+            <rect x="22" y="10.5" width="24" height="9" rx="2" fill="url(#sgSteelGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <rect x="29" y="12" width="9" height="3" rx="1" fill="#94a3b8" opacity="0.65"/>
+        </svg>
+    `,
+    // Sliding Hardwood Shotgun Pump Forend (30x16)
+    shotgunPump: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="16" viewBox="0 0 30 16">
+            <rect x="2" y="2.5" width="26" height="11" rx="3" fill="#92400e" stroke="#0f172a" stroke-width="1.7"/>
+            <line x1="7" y1="3" x2="7" y2="13" stroke="#451a03" stroke-width="1.6"/>
+            <line x1="12" y1="3" x2="12" y2="13" stroke="#451a03" stroke-width="1.6"/>
+            <line x1="17" y1="3" x2="17" y2="13" stroke="#451a03" stroke-width="1.6"/>
+            <line x1="22" y1="3" x2="22" y2="13" stroke="#451a03" stroke-width="1.6"/>
+        </svg>
+    `,
+    // Pickaxe-Grade Heavy Anti-Materiel Sniper Rifle (126x34)
+    sniper: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="126" height="34" viewBox="0 0 126 34">
+            <defs>
+                <linearGradient id="snpChassisGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#4d7c0f"/>
+                    <stop offset="55%" stop-color="#365314"/>
+                    <stop offset="100%" stop-color="#1a2e05"/>
+                </linearGradient>
+                <linearGradient id="snpScopeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="50%" stop-color="#475569"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+            </defs>
+            <!-- Precision Adjustable Cheek-Rest Stock -->
+            <path d="M 3 10 L 25 11.5 L 25 22.5 L 3 24.5 Q 1.5 17 3 10 Z" fill="url(#snpChassisGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <rect x="8" y="13" width="11" height="8" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+            <!-- Free-Floating Heavy Barrel & Tank Muzzle Brake -->
+            <rect x="64" y="14.5" width="44" height="5" rx="1" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+            <rect x="107" y="12.5" width="13" height="9" rx="1.8" fill="#1e293b" stroke="#0f172a" stroke-width="1.6"/>
+            <line x1="111" y1="13" x2="111" y2="21" stroke="#94a3b8" stroke-width="1.4"/>
+            <line x1="115" y1="13" x2="115" y2="21" stroke="#94a3b8" stroke-width="1.4"/>
+            <!-- Chassis Receiver & Forend -->
+            <rect x="23" y="11" width="42" height="12" rx="2.5" fill="url(#snpChassisGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <!-- High-Power Variable Optic Scope with Sapphire Lens -->
+            <rect x="27" y="12.5" width="32" height="9" rx="3" fill="url(#snpScopeGrad)" stroke="#0f172a" stroke-width="1.6"/>
+            <ellipse cx="58" cy="17" rx="2.2" ry="3.8" fill="#38bdf8"/>
+            <rect x="40" y="10.5" width="5" height="13" rx="1" fill="#0f172a"/>
+        </svg>
+    `,
+    // Tactical Plasma-Edged Pickaxe (86x54)
+    pickaxe: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="86" height="54" viewBox="0 0 86 54">
+            <defs>
+                <linearGradient id="axeShaftGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="50%" stop-color="#475569"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="axeHeadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#cbd5e1"/>
+                    <stop offset="50%" stop-color="#64748b"/>
+                    <stop offset="100%" stop-color="#1e293b"/>
+                </linearGradient>
+            </defs>
+            <!-- Ergonomic Carbon-Fiber Shaft -->
+            <rect x="4" y="23.5" width="60" height="7" rx="3" fill="url(#axeShaftGrad)" stroke="#0f172a" stroke-width="1.8"/>
+            <!-- Grip Wraps -->
+            <line x1="12" y1="24" x2="12" y2="30" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="18" y1="24" x2="18" y2="30" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="24" y1="24" x2="24" y2="30" stroke="#38bdf8" stroke-width="2"/>
+            <!-- Curved Pickaxe Blade Head -->
+            <path d="M 54 4 Q 68 14 66 27 Q 68 40 54 50 L 60 27 Z" fill="url(#axeHeadGrad)" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Energized Cyan Cutting Edge -->
+            <path d="M 55 5 Q 67 14.5 65.5 27 Q 67 39.5 55 49" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Forged Collar Socket -->
+            <rect x="52" y="22" width="12" height="10" rx="2" fill="#334155" stroke="#0f172a" stroke-width="1.4"/>
+            <circle cx="58" cy="27" r="1.6" fill="#38bdf8"/>
+        </svg>
+    `,
+    // Lush, Non-Spiky Multi-Tiered Billowing Foliage Tree Canopy (132x132)
+    tree: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="132" height="132" viewBox="0 0 132 132">
+            <defs>
+                <radialGradient id="canopyOuter" cx="42%" cy="38%" r="62%">
+                    <stop offset="0%" stop-color="#22c55e"/>
+                    <stop offset="65%" stop-color="#15803d"/>
+                    <stop offset="100%" stop-color="#14532d"/>
+                </radialGradient>
+                <radialGradient id="canopyInner" cx="40%" cy="35%" r="60%">
+                    <stop offset="0%" stop-color="#4ade80"/>
+                    <stop offset="70%" stop-color="#16a34a"/>
+                    <stop offset="100%" stop-color="#15803d"/>
+                </radialGradient>
+            </defs>
+            <!-- Outer Billowing Bough Clusters (smooth rounded lobes, zero spikes) -->
+            <g fill="url(#canopyOuter)" stroke="#052e16" stroke-width="2.6">
+                <circle cx="66" cy="30" r="24"/>
+                <circle cx="96" cy="44" r="23"/>
+                <circle cx="102" cy="76" r="24"/>
+                <circle cx="82" cy="100" r="23"/>
+                <circle cx="48" cy="100" r="23"/>
+                <circle cx="30" cy="74" r="24"/>
+                <circle cx="36" cy="42" r="23"/>
+                <circle cx="66" cy="66" r="38" stroke="none"/>
+            </g>
+            <!-- Mid-Tier Sunlit Foliage Clusters -->
+            <g fill="url(#canopyInner)" stroke="#14532d" stroke-width="1.8">
+                <circle cx="66" cy="44" r="21"/>
+                <circle cx="86" cy="64" r="20"/>
+                <circle cx="72" cy="85" r="20"/>
+                <circle cx="48" cy="80" r="19"/>
+                <circle cx="46" cy="55" r="20"/>
+            </g>
+            <!-- Upper Crown Specular Highlight -->
+            <circle cx="62" cy="58" r="18" fill="#4ade80" opacity="0.65"/>
+            <circle cx="56" cy="50" r="9" fill="#86efac" opacity="0.55"/>
+        </svg>
+    `,
+    // 2.5D Reinforced Masonry & Timber Barricade Wall (132x40)
+    wall: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="132" height="40" viewBox="0 0 132 40">
+            <defs>
+                <linearGradient id="wallTopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#d97706"/>
+                    <stop offset="100%" stop-color="#92400e"/>
+                </linearGradient>
+                <linearGradient id="wallFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#78350f"/>
+                    <stop offset="100%" stop-color="#451a03"/>
+                </linearGradient>
+            </defs>
+            <!-- Base Frame -->
+            <rect x="2" y="3" width="128" height="34" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="2.4"/>
+            <!-- Top Beveled Plank Surface -->
+            <rect x="4" y="5" width="124" height="18" rx="3" fill="url(#wallTopGrad)"/>
+            <line x1="6" y1="7" x2="126" y2="7" stroke="#fde68a" stroke-width="1.4" opacity="0.6"/>
+            <!-- Front Vertical Wall Face (2.5D perspective) -->
+            <rect x="4" y="23" width="124" height="12" rx="2" fill="url(#wallFrontGrad)"/>
+            <line x1="4" y1="23" x2="128" y2="23" stroke="#0f172a" stroke-width="2"/>
+            <!-- Plank Seams -->
+            <line x1="35" y1="5" x2="35" y2="35" stroke="#451a03" stroke-width="1.8"/>
+            <line x1="66" y1="5" x2="66" y2="35" stroke="#451a03" stroke-width="1.8"/>
+            <line x1="97" y1="5" x2="97" y2="35" stroke="#451a03" stroke-width="1.8"/>
+            <!-- Iron Reinforcing Straps & Brass Rivets -->
+            <rect x="12" y="3" width="7" height="34" fill="#475569" stroke="#0f172a" stroke-width="1.3"/>
+            <rect x="113" y="3" width="7" height="34" fill="#475569" stroke="#0f172a" stroke-width="1.3"/>
+            <circle cx="15.5" cy="9" r="1.4" fill="#facc15"/>
+            <circle cx="15.5" cy="29" r="1.4" fill="#facc15"/>
+            <circle cx="116.5" cy="9" r="1.4" fill="#facc15"/>
+            <circle cx="116.5" cy="29" r="1.4" fill="#facc15"/>
+        </svg>
+    `,
+    // Downward-Facing 2.5D Ornate Gold & Oak Loot Chest (72x62)
+    chest: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="72" height="62" viewBox="0 0 72 62">
+            <defs>
+                <linearGradient id="chestLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#d97706"/>
+                    <stop offset="60%" stop-color="#b45309"/>
+                    <stop offset="100%" stop-color="#78350f"/>
+                </linearGradient>
+                <linearGradient id="chestFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#5c2808"/>
+                    <stop offset="100%" stop-color="#78350f"/>
+                </linearGradient>
+            </defs>
+            <!-- Outer Frame -->
+            <rect x="4" y="4" width="64" height="54" rx="6" fill="#291203" stroke="#0f172a" stroke-width="2.5"/>
+            <!-- Beveled Top Lid -->
+            <rect x="6" y="6" width="60" height="32" rx="4" fill="url(#chestLidGrad)"/>
+            <line x1="8" y1="8.5" x2="64" y2="8.5" stroke="#fef08a" stroke-width="1.5" opacity="0.7"/>
+            <!-- Front Vertical Wall -->
+            <rect x="6" y="38" width="60" height="18" rx="2.5" fill="url(#chestFrontGrad)"/>
+            <!-- Golden Seam Glow -->
+            <line x1="6" y1="38.5" x2="66" y2="38.5" stroke="#fde047" stroke-width="2.2"/>
+            <!-- Ornate Gold Corner Brackets & Straps -->
+            <rect x="13" y="4" width="6" height="54" fill="#eab308" stroke="#422006" stroke-width="1.2"/>
+            <rect x="53" y="4" width="6" height="54" fill="#eab308" stroke="#422006" stroke-width="1.2"/>
+            <!-- Front Brass Clasp & Keyhole -->
+            <rect x="29" y="32" width="14" height="15" rx="2.5" fill="#facc15" stroke="#422006" stroke-width="1.6"/>
+            <circle cx="36" cy="39" r="2.2" fill="#1e293b"/>
+            <rect x="35" y="40" width="2" height="4" fill="#1e293b"/>
+        </svg>
+    `,
+    // Open Loot Chest Base with Recessed Treasury Interior (72x62)
+    chestOpen: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="72" height="62" viewBox="0 0 72 62">
+            <!-- Outer Frame -->
+            <rect x="4" y="4" width="64" height="54" rx="6" fill="#291203" stroke="#0f172a" stroke-width="2.5"/>
+            <!-- Recessed Dark Interior Cavity -->
+            <rect x="8" y="8" width="56" height="30" rx="3" fill="#1c0d04" stroke="#78350f" stroke-width="1.6"/>
+            <ellipse cx="36" cy="23" rx="20" ry="9" fill="#facc15" opacity="0.22"/>
+            <!-- Front Vertical Wall -->
+            <rect x="6" y="38" width="60" height="18" rx="2.5" fill="#5c2808"/>
+            <line x1="6" y1="38.5" x2="66" y2="38.5" stroke="#b45309" stroke-width="2"/>
+            <!-- Gold Side Straps -->
+            <rect x="13" y="38" width="6" height="20" fill="#ca8a04" stroke="#422006" stroke-width="1.2"/>
+            <rect x="53" y="38" width="6" height="20" fill="#ca8a04" stroke="#422006" stroke-width="1.2"/>
+        </svg>
+    `,
+    // Upgraded 2.5D Faceted Granite Boulder (layered mineral facets, mossy crevices, crystalline flecks & crisp ink outlines)
+    rock: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104">
+            <defs>
+                <linearGradient id="rockTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#cbd5e1"/>
+                    <stop offset="60%" stop-color="#94a3b8"/>
+                    <stop offset="100%" stop-color="#64748b"/>
+                </linearGradient>
+                <linearGradient id="rockShadeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#64748b"/>
+                    <stop offset="100%" stop-color="#334155"/>
+                </linearGradient>
+            </defs>
+            <!-- Ambient Ground Shadow -->
+            <ellipse cx="52" cy="58" rx="42" ry="36" fill="#0f172a" opacity="0.34"/>
+            <!-- Main Boulder Silhouette -->
+            <polygon points="52,10 80,19 93,45 85,76 58,90 25,84 11,58 20,25"
+                     fill="url(#rockShadeGrad)" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+            <!-- Secondary Base Skirt Facets -->
+            <polygon points="20,25 38,38 29,67 11,58" fill="#64748b"/>
+            <polygon points="67,44 93,45 85,76 58,69" fill="#475569"/>
+            <polygon points="29,67 58,69 58,90 25,84" fill="#334155"/>
+            <!-- Elevated Upper Plateau -->
+            <polygon points="52,10 80,19 67,44 38,38 20,25" fill="url(#rockTopGrad)"/>
+            <polygon points="38,38 67,44 58,69 29,67" fill="#cbd5e1"/>
+            <!-- Crisp Rim Specular Highlight -->
+            <polyline points="23,26 52,13 78,21" fill="none" stroke="#f1f5f9" stroke-width="1.8" opacity="0.8" stroke-linecap="round"/>
+            <!-- Mossy Crevice Accents -->
+            <path d="M 27 65 Q 36 69 44 67" fill="none" stroke="#4d7c0f" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+            <path d="M 73 24 Q 78 33 74 41" fill="none" stroke="#4d7c0f" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+            <!-- Deep Fracture Seams -->
+            <polyline points="38,38 52,10" fill="none" stroke="#1e293b" stroke-width="1.6"/>
+            <polyline points="67,44 80,19" fill="none" stroke="#1e293b" stroke-width="1.6"/>
+            <polyline points="58,69 58,90" fill="none" stroke="#1e293b" stroke-width="1.6"/>
+            <polyline points="29,67 25,84" fill="none" stroke="#1e293b" stroke-width="1.6"/>
+            <!-- Quartz / Mineral Sparkle Flecks -->
+            <circle cx="48" cy="48" r="1.4" fill="#f8fafc" opacity="0.85"/>
+            <circle cx="57" cy="54" r="1.2" fill="#e0f2fe" opacity="0.8"/>
+            <circle cx="44" cy="28" r="1.3" fill="#f8fafc" opacity="0.75"/>
+        </svg>
+    `,
+    // 2.5D Downward-Facing Reinforced Steel Supply Crate (matches chest perspective, beveled lid, corner brackets & hazard latch)
+    metalCrate: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="74" height="64" viewBox="0 0 74 64">
+            <defs>
+                <linearGradient id="crateLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#78889c"/>
+                    <stop offset="55%" stop-color="#526275"/>
+                    <stop offset="100%" stop-color="#3b4859"/>
+                </linearGradient>
+                <linearGradient id="crateFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#273240"/>
+                    <stop offset="100%" stop-color="#3b4859"/>
+                </linearGradient>
+            </defs>
+            <!-- Outer Steel Frame -->
+            <rect x="4" y="4" width="66" height="56" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+            <!-- Top Beveled Lid (upper 64%) -->
+            <rect x="6" y="6" width="62" height="34" rx="4" fill="url(#crateLidGrad)"/>
+            <!-- Top Specular Rim & Corrugated Steel Ribs -->
+            <line x1="8" y1="8.5" x2="66" y2="8.5" stroke="#cbd5e1" stroke-width="1.4" opacity="0.65"/>
+            <rect x="13" y="12" width="48" height="22" rx="2.5" fill="#475569" stroke="#1e293b" stroke-width="1.3"/>
+            <line x1="15" y1="18" x2="59" y2="18" stroke="#94a3b8" stroke-width="2.2"/>
+            <line x1="15" y1="24" x2="59" y2="24" stroke="#94a3b8" stroke-width="2.2"/>
+            <line x1="15" y1="30" x2="59" y2="30" stroke="#94a3b8" stroke-width="2.2"/>
+            <!-- Front Vertical Wall (lower 36% -> 2.5D depth) -->
+            <rect x="6" y="40" width="62" height="18" rx="2.5" fill="url(#crateFrontGrad)"/>
+            <line x1="5" y1="40.5" x2="69" y2="40.5" stroke="#0f172a" stroke-width="2.2"/>
+            <!-- Heavy Steel Corner Brackets -->
+            <path d="M 5 14 L 5 6 Q 5 5 7 5 L 14 5" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+            <path d="M 69 14 L 69 6 Q 69 5 67 5 L 60 5" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+            <path d="M 5 50 L 5 58 Q 5 59 7 59 L 14 59" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+            <path d="M 69 50 L 69 58 Q 69 59 67 59 L 60 59" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+            <!-- Vertical Steel Straps -->
+            <rect x="14" y="4" width="6" height="56" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+            <rect x="54" y="4" width="6" height="56" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+            <!-- Corner Rivets -->
+            <circle cx="17" cy="11" r="1.4" fill="#e2e8f0"/>
+            <circle cx="57" cy="11" r="1.4" fill="#e2e8f0"/>
+            <circle cx="17" cy="49" r="1.4" fill="#e2e8f0"/>
+            <circle cx="57" cy="49" r="1.4" fill="#e2e8f0"/>
+            <!-- Front-Facing Industrial Hazard Latch Clasp -->
+            <rect x="27" y="35" width="20" height="16" rx="2.5" fill="#eab308" stroke="#0f172a" stroke-width="1.6"/>
+            <path d="M 30 51 L 35 35 L 39 35 L 34 51 Z M 39 51 L 44 35 L 47 35 L 42 51 Z" fill="#1e293b"/>
+        </svg>
+    `,
+    // Shield Potion Icon (for Hotbar & Loot Drops)
+    shieldPot: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+            <defs>
+                <radialGradient id="shieldGlow" cx="38%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#bae6fd"/>
+                    <stop offset="50%" stop-color="#0284c7"/>
+                    <stop offset="100%" stop-color="#0c4a6e"/>
+                </radialGradient>
+            </defs>
+            <circle cx="24" cy="27" r="14" fill="url(#shieldGlow)" stroke="#e0f2fe" stroke-width="2"/>
+            <path d="M 16 25 Q 24 29 32 25" fill="none" stroke="#7dd3fc" stroke-width="1.6" opacity="0.8"/>
+            <rect x="19" y="9" width="10" height="5" rx="1.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.4"/>
+            <rect x="20.5" y="6" width="7" height="3.5" rx="1" fill="#92400e"/>
+            <circle cx="19" cy="22" r="2.2" fill="#ffffff" opacity="0.75"/>
+        </svg>
+    `,
+    // Medkit Icon (for Hotbar & Loot Drops)
+    medkit: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="52" height="44" viewBox="0 0 52 44">
+            <rect x="6" y="10" width="40" height="28" rx="5" fill="#f8fafc" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M 19 10 L 19 6 Q 19 4 21 4 L 31 4 Q 33 4 33 6 L 33 10" fill="none" stroke="#334155" stroke-width="2.5"/>
+            <rect x="23" y="16" width="6" height="16" rx="1" fill="#ef4444"/>
+            <rect x="18" y="21" width="16" height="6" rx="1" fill="#ef4444"/>
+            <rect x="8" y="12" width="4" height="24" rx="1" fill="#cbd5e1"/>
+            <rect x="40" y="12" width="4" height="24" rx="1" fill="#cbd5e1"/>
+        </svg>
+    `,
+    // Top-Layer Pitched Shingle Roof for Homestead House (fades transparent when player walks inside!)
+    houseRoof: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="380" height="300" viewBox="0 0 380 300">
+            <defs>
+                <linearGradient id="houseRoofTop" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#9a3412"/>
+                    <stop offset="100%" stop-color="#7c2d12"/>
+                </linearGradient>
+                <linearGradient id="houseRoofBot" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#6c2710"/>
+                    <stop offset="100%" stop-color="#431407"/>
+                </linearGradient>
+            </defs>
+            <!-- Roof Eave Drop Shadow -->
+            <rect x="10" y="14" width="360" height="276" rx="10" fill="#0f172a" opacity="0.4"/>
+            <!-- Outer Shingle Roof Frame -->
+            <rect x="8" y="8" width="364" height="278" rx="8" fill="url(#houseRoofTop)" stroke="#270c04" stroke-width="3.5"/>
+            <!-- Lower Pitched Slope -->
+            <rect x="10" y="147" width="360" height="137" rx="4" fill="url(#houseRoofBot)"/>
+            <!-- Shingle Courses -->
+            <g stroke="#270c04" stroke-width="1.5" opacity="0.45">
+                <line x1="12" y1="42" x2="368" y2="42"/>
+                <line x1="12" y1="76" x2="368" y2="76"/>
+                <line x1="12" y1="110" x2="368" y2="110"/>
+                <line x1="12" y1="182" x2="368" y2="182"/>
+                <line x1="12" y1="216" x2="368" y2="216"/>
+                <line x1="12" y1="250" x2="368" y2="250"/>
+            </g>
+            <!-- Central Ridge Beam -->
+            <rect x="6" y="141" width="368" height="12" rx="3" fill="#c2410c" stroke="#270c04" stroke-width="2.2"/>
+            <line x1="10" y1="144" x2="370" y2="144" stroke="#fdba74" stroke-width="1.5" opacity="0.6"/>
+            <!-- Brick Chimney -->
+            <rect x="282" y="46" width="38" height="38" rx="4" fill="#991b1b" stroke="#1e293b" stroke-width="2.5"/>
+            <rect x="288" y="52" width="26" height="26" rx="2" fill="#1e293b"/>
+            <!-- Attic Skylight Window -->
+            <rect x="92" y="64" width="44" height="34" rx="4" fill="#0ea5e9" stroke="#1e293b" stroke-width="2.5"/>
+            <line x1="114" y1="64" x2="114" y2="98" stroke="#1e293b" stroke-width="2"/>
+            <line x1="92" y1="81" x2="136" y2="81" stroke="#1e293b" stroke-width="2"/>
+        </svg>
+    `,
+    // Top-Layer Retro Diner Roof for Restaurant (fades transparent when player walks inside!)
+    restaurantRoof: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="440" height="320" viewBox="0 0 440 320">
+            <defs>
+                <linearGradient id="dinerRoofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#475569"/>
+                    <stop offset="50%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#1e293b"/>
+                </linearGradient>
+            </defs>
+            <!-- Roof Shadow -->
+            <rect x="10" y="14" width="420" height="296" rx="10" fill="#0f172a" opacity="0.42"/>
+            <!-- Flat Ribbed Steel Roof Deck -->
+            <rect x="8" y="8" width="424" height="298" rx="8" fill="url(#dinerRoofGrad)" stroke="#0f172a" stroke-width="3.5"/>
+            <!-- Parapet Trim & Chrome Diner Molding -->
+            <rect x="16" y="16" width="408" height="282" rx="5" fill="none" stroke="#94a3b8" stroke-width="2.2"/>
+            <rect x="21" y="21" width="398" height="272" rx="4" fill="none" stroke="#ef4444" stroke-width="2"/>
+            <!-- Roof Panel Ribs -->
+            <g stroke="#1e293b" stroke-width="2" opacity="0.6">
+                <line x1="76" y1="22" x2="76" y2="292"/>
+                <line x1="136" y1="22" x2="136" y2="292"/>
+                <line x1="196" y1="22" x2="196" y2="292"/>
+                <line x1="256" y1="22" x2="256" y2="292"/>
+                <line x1="316" y1="22" x2="316" y2="292"/>
+                <line x1="376" y1="22" x2="376" y2="292"/>
+            </g>
+            <!-- Industrial HVAC & Kitchen Exhaust Hood Units -->
+            <rect x="296" y="54" width="66" height="54" rx="5" fill="#64748b" stroke="#0f172a" stroke-width="2.2"/>
+            <circle cx="329" cy="81" r="18" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="315" y1="81" x2="343" y2="81" stroke="#64748b" stroke-width="2.5"/>
+            <line x1="329" y1="67" x2="329" y2="95" stroke="#64748b" stroke-width="2.5"/>
+            <!-- Retro Diner Neon Roof Sign -->
+            <rect x="54" y="114" width="128" height="44" rx="8" fill="#7f1d1d" stroke="#facc15" stroke-width="2.5"/>
+            <text x="118" y="142" font-family="monospace" font-weight="bold" font-size="22" fill="#fef08a" text-anchor="middle" letter-spacing="3">DINER</text>
+        </svg>
+    `
+};
+
+/**
+ * ==========================================
+ * 2. ASSET LOADER (CONVERTS SVG TO IMAGES)
+ * ==========================================
+ */
+const ASSETS = {};
+let assetsLoaded = false;
+
+async function loadAssets() {
+    const promises = Object.keys(SVGS).map(key => {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const svgData = encodeURIComponent(SVGS[key]);
+            img.src = `data:image/svg+xml;charset=utf-8,${svgData}`;
+            img.onload = () => {
+                ASSETS[key] = img;
+                resolve();
+            };
+        });
+    });
+    
+    await Promise.all(promises);
+    assetsLoaded = true;
+    initGame();
+}
+
+/**
+ * ==========================================
+ * 3. CONFIGURATIONS & GAME STATE
+ * ==========================================
+ */
+const WEAPONS = {
+    ar: {
+        id: 'ar',
+        name: 'Assault Rifle',
+        type: 'auto',
+        fireRate: 110,
+        damage: 25,
+        recoil: 3.4,
+        spread: 0.05,
+        muzzleDist: 52,
+        scale: 0.66,
+        magSize: 30,
+        reloadTime: 2.1,
+        gripLocal: { x: 2.5, y: 1.2 },
+        forendLocal: { x: 18, y: -0.4 },
+        color: '#f97316'
+    },
+    shotgun: {
+        id: 'shotgun',
+        name: 'Pump Shotgun',
+        type: 'semi',
+        fireRate: 850,
+        damage: 15,
+        pellets: 5,
+        recoil: 7.2,
+        spread: 0.22,
+        muzzleDist: 50,
+        scale: 0.66,
+        magSize: 6,
+        reloadTime: 0.65,
+        pumpDuration: 0.42,
+        gripLocal: { x: 1, y: 1.2 },
+        forendLocal: { x: 21, y: 0 },
+        color: '#eab308'
+    },
+    sniper: {
+        id: 'sniper',
+        name: 'Heavy Sniper',
+        type: 'semi',
+        fireRate: 1400,
+        damage: 100,
+        recoil: 10.5,
+        spread: 0.01,
+        muzzleDist: 64,
+        scale: 0.64,
+        magSize: 5,
+        reloadTime: 2.7,
+        boltDuration: 0.6,
+        gripLocal: { x: 4, y: 1.2 },
+        forendLocal: { x: 20, y: -0.4 },
+        color: '#3b82f6'
+    },
+    pickaxe: {
+        id: 'pickaxe',
+        name: 'Tactical Pickaxe',
+        type: 'melee',
+        fireRate: 620,
+        damage: 50,
+        recoil: 0,
+        spread: 0,
+        scale: 0.76,
+        color: '#38bdf8'
+    },
+    consumable: {
+        id: 'consumable',
+        name: 'Consumable',
+        type: 'consumable',
+        fireRate: 500,
+        damage: 0,
+        recoil: 0,
+        spread: 0,
+        scale: 0.48,
+        color: '#38bdf8'
+    }
+};
+
+const RARITY_STYLES = {
+    common:    { border: '#cbd5e1', bg: 'rgba(100, 116, 139, 0.25)', text: '#f1f5f9' },
+    rare:      { border: '#38bdf8', bg: 'rgba(14, 165, 233, 0.24)',  text: '#bae6fd' },
+    epic:      { border: '#c084fc', bg: 'rgba(168, 85, 247, 0.26)',  text: '#e9d5ff' },
+    legendary: { border: '#facc15', bg: 'rgba(234, 179, 8, 0.28)',   text: '#fef08a' }
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const uiLayer = document.getElementById('ui-layer');
+const mainMenuOverlay = document.getElementById('main-menu-overlay');
+const uiWeaponDisplay = document.getElementById('weapon-display');
+const uiAmmoDisplay = document.getElementById('ammo-display');
+const uiReloadStatus = document.getElementById('reload-status');
+const uiRecoilBar = document.getElementById('recoil-bar');
+const uiStaminaBar = document.getElementById('stamina-bar');
+const uiMoveStateLabel = document.getElementById('move-state-label');
+const uiShieldBar = document.getElementById('shield-bar');
+const uiShieldText = document.getElementById('shield-text');
+const uiHpBar = document.getElementById('hp-bar');
+const uiHpText = document.getElementById('hp-text');
+const uiMatWood = document.getElementById('mat-wood');
+const uiMatBrick = document.getElementById('mat-brick');
+const uiMatMetal = document.getElementById('mat-metal');
+const uiHotbarContainer = document.getElementById('hotbar-container');
+const uiStormStatusDot = document.getElementById('storm-status-dot');
+const uiStormStatusLabel = document.getElementById('storm-status-label');
+const uiStormClockText = document.getElementById('storm-clock-text');
+const uiLandmarkLabel = document.getElementById('hud-landmark-label');
+
+let width, height;
+let lastTime = 0;
+let gameStarted = false;
+let inspectorMode = false;
+let buildPreviewMode = false;
+let selectedSwapSlot = null;
+let netSyncTimer = 0;
+
+// Island Geometry & Landmarks
+const ISLAND = {
+    centerX: 2000,
+    centerY: 2000,
+    grassRadius: 2100,
+    beachRadius: 2260
+};
+
+const LANDMARKS = [
+    { name: 'Homestead House', x: 1580, y: 1780 },
+    { name: 'Roadside Diner', x: 2440, y: 1760 },
+    { name: 'Northern Ranger Cabin', x: 2000, y: 1180 },
+    { name: 'Fortified Outpost', x: 2000, y: 2380 },
+    { name: 'Western Timber Mill', x: 1120, y: 2120 },
+    { name: 'Eastern Stone Quarry', x: 2860, y: 2150 },
+    { name: 'Central Crossroads', x: 2000, y: 1775 }
+];
+
+// Multi-Phase Storm with 2-Minute (120s) Grace Period that Resets Each Safe Zone + Reduced Speed
+const STORM = {
+    centerX: 2000,
+    centerY: 2000,
+    radius: 1950,
+    targetCenterX: 2000,
+    targetCenterY: 2000,
+    targetRadius: 1380,
+    phase: 1,
+    maxPhases: 5,
+    state: 'grace',      // 'grace' | 'shrinking' | 'final'
+    graceDuration: 120,  // 2 minutes
+    graceTimer: 120,
+    shrinkSpeed: 4.5,    // Reduced smooth storm movement speed (px/sec)
+    damageTimer: 0
+};
+
+// Input State
+const keys = { w: false, a: false, s: false, d: false, r: false, f: false, c: false, q: false, e: false, v: false, b: false, g: false, x: false, h: false, m: false, shift: false, 1: false, 2: false, 3: false, 4: false, 5: false, i: false };
+const mouse = { x: 0, y: 0, down: false, justPressed: false };
+
+// Camera
+const camera = { x: 0, y: 0, targetX: 0, targetY: 0, zoom: 1 };
+let screenShake = 0;
+
+// Game Lists (Layered World)
+let groundParticles = []; // Bottom Layer: Casings, dust & dropped mags
+let topParticles = [];    // Middle/VFX Layer: Muzzle flashes, smoke, hit sparks, shockwaves & floating text
+let projectiles = [];
+let props = [];
+let buildings = [];       // Multi-layer buildings (House, Restaurant & Ranger Cabin)
+let lootDrops = [];
+let meadowDecor = [];     // Handcrafted wildflowers, grass tufts & pebbles
+
+/**
+ * ==========================================
+ * 4. CLASSES
+ * ==========================================
+ */
+
+class Player {
+    constructor() {
+        this.x = 2000;
+        this.y = 2020;
+        this.baseSpeed = 290;
+        this.sprintSpeed = 445;
+        this.angle = 0;
+        this.prevAngle = 0;
+        this.aimInertia = 0;
+        this.radius = 24;
+        
+        this.hp = 100;
+        this.maxHp = 100;
+        this.shield = 50;
+        this.maxShield = 100;
+
+        // 5-Slot Fortnite-Style Hotbar (Slot 0 = Pickaxe, Slots 1..4 = Equipment Inventory)
+        this.hotbar = [
+            { kind: 'pickaxe', id: 'pickaxe', name: 'Tactical Pickaxe', rarity: 'rare' },
+            { kind: 'weapon', id: 'ar', name: 'Assault Rifle', rarity: 'rare', ammo: WEAPONS.ar.magSize },
+            null,
+            null,
+            null
+        ];
+        this.activeSlot = 1;
+        this.lastEquipSlot = 1;
+        this.weapon = WEAPONS.ar;
+
+        this.materials = { wood: 30, brick: 0, metal: 0 };
+        this.lastFired = 0;
+        this.currentRecoil = 0;
+        this.recoilAngle = 0;
+
+        // Movement & Stance Animation States
+        this.idleTime = 0;
+        this.walkTime = 0;
+        this.moveBlend = 0;
+        this.moveAngle = 0;
+        this.stamina = 100;
+        this.maxStamina = 100;
+        this.isExhausted = false;
+        this.isSprinting = false;
+        this.sprintBlend = 0;
+
+        // Tactical Slide States
+        this.isSliding = false;
+        this.slideTimer = 0;
+        this.slideDuration = 0.52;
+        this.slideCooldown = 0;
+        this.slideDir = { x: 1, y: 0 };
+        this.dustTimer = 0;
+
+        // Smooth Animation Blend Weights
+        this.slideBlend = 0;
+        this.reloadBlend = 0;
+        this.swingBlend = 0;
+        this.equipBlend = 1;
+
+        // Weapon / Pickaxe Inspect Animation State
+        this.isInspecting = false;
+        this.inspectTimer = 0;
+        this.inspectDuration = 2.2;
+
+        // Pickaxe Swing State
+        this.isSwinging = false;
+        this.swingTimer = 0;
+        this.swingDuration = 0.54;
+        this.swingDealtDamage = false;
+        this.swingDir = 1;
+
+        // Mechanical Animation States
+        this.isReloading = false;
+        this.reloadTimer = 0;
+        this.reloadDuration = 0;
+        this.reloadNeedsBolt = false;
+        this.autoReloadTimer = 0;
+        this.actionTimer = 0;
+        this.actionDuration = 0;
+        this.actionShellEjected = false;
+        this.boltOffset = 0;
+        this.pumpOffset = 0;
+        
+        this.weaponOffset = { x: 11, y: 8.5 };
+    }
+
+    get currentSlotItem() {
+        return this.hotbar[this.activeSlot];
+    }
+
+    selectSlot(slotIdx) {
+        if (slotIdx < 0 || slotIdx >= this.hotbar.length) return;
+        const item = this.hotbar[slotIdx];
+        if (!item) return;
+
+        if (slotIdx > 0) this.lastEquipSlot = slotIdx;
+        this.activeSlot = slotIdx;
+
+        if (item.kind === 'pickaxe') {
+            this.weapon = WEAPONS.pickaxe;
+        } else if (item.kind === 'weapon') {
+            this.weapon = WEAPONS[item.id];
+        } else {
+            this.weapon = { ...WEAPONS.consumable, name: item.name, color: RARITY_STYLES[item.rarity]?.border || '#38bdf8' };
+        }
+
+        this.equipBlend = 0;
+        this.isReloading = false;
+        this.isInspecting = false;
+        this.isSwinging = false;
+        this.reloadNeedsBolt = false;
+        this.autoReloadTimer = 0;
+        this.actionTimer = 0;
+        this.pumpOffset = 0;
+        this.boltOffset = 0;
+
+        uiWeaponDisplay.innerHTML = `<span class="w-3 h-3 rounded-full" style="background:${this.weapon.color}; box-shadow: 0 0 8px ${this.weapon.color}"></span> ${item.name}`;
+        renderHotbarUI();
+    }
+
+    swapSlots(idxA, idxB) {
+        if (idxA === idxB || idxA === 0 || idxB === 0) return;
+        if (idxA < 1 || idxA > 4 || idxB < 1 || idxB > 4) return;
+        const temp = this.hotbar[idxA];
+        this.hotbar[idxA] = this.hotbar[idxB];
+        this.hotbar[idxB] = temp;
+
+        if (this.activeSlot === idxA && this.hotbar[idxA]) {
+            this.selectSlot(idxA);
+        } else if (this.activeSlot === idxB && this.hotbar[idxB]) {
+            this.selectSlot(idxB);
+        } else if (!this.hotbar[this.activeSlot]) {
+            this.selectSlot(this.hotbar[idxB] ? idxB : (this.hotbar[idxA] ? idxA : 0));
+        }
+        renderHotbarUI();
+    }
+
+    dropCurrentItem() {
+        if (this.activeSlot === 0 || !this.currentSlotItem) {
+            topParticles.push(new FloatingText(this.x, this.y - 22, 'Cannot drop Pickaxe!', '#fda4af'));
+            return;
+        }
+        const dropped = this.currentSlotItem;
+        this.hotbar[this.activeSlot] = null;
+
+        const dropData = dropped.kind === 'weapon'
+            ? { kind: 'weapon', weaponId: dropped.id, label: dropped.name, rarity: dropped.rarity, ammo: dropped.ammo }
+            : { kind: dropped.subType, label: dropped.name, rarity: dropped.rarity, count: 1 };
+
+        lootDrops.push(new LootDrop(this.x + Math.cos(this.angle) * 24, this.y + Math.sin(this.angle) * 24, this.angle, dropData, 85));
+        topParticles.push(new FloatingText(this.x, this.y - 20, `Dropped ${dropped.name}`, '#fef3c7'));
+
+        const nextSlot = this.hotbar.findIndex((it, idx) => idx > 0 && it !== null);
+        this.selectSlot(nextSlot !== -1 ? nextSlot : 0);
+    }
+
+    pickupEquipment(lootDrop) {
+        const it = lootDrop.item;
+        const newSlotObj = it.kind === 'weapon'
+            ? { kind: 'weapon', id: it.weaponId, name: it.label, rarity: it.rarity, ammo: it.ammo ?? WEAPONS[it.weaponId].magSize }
+            : { kind: 'consumable', subType: it.kind, name: it.label, rarity: it.rarity, count: it.count || 1 };
+
+        // 1. Stack consumables if player already holds the same type (< 3 stack)
+        if (newSlotObj.kind === 'consumable') {
+            const stackIdx = this.hotbar.findIndex((s, i) => i > 0 && s && s.kind === 'consumable' && s.subType === newSlotObj.subType && s.count < 3);
+            if (stackIdx !== -1) {
+                this.hotbar[stackIdx].count = Math.min(3, this.hotbar[stackIdx].count + newSlotObj.count);
+                topParticles.push(new FloatingText(lootDrop.x, lootDrop.y - 16, `+1 ${newSlotObj.name}`, lootDrop.colors.ring));
+                renderHotbarUI();
+                return;
+            }
+        }
+
+        // 2. Check for an empty equipment slot (Indices 1..4)
+        const emptyIdx = this.hotbar.findIndex((s, idx) => idx >= 1 && idx <= 4 && s === null);
+        if (emptyIdx !== -1) {
+            this.hotbar[emptyIdx] = newSlotObj;
+            this.selectSlot(emptyIdx);
+            topParticles.push(new FloatingText(lootDrop.x, lootDrop.y - 16, `Picked up ${newSlotObj.name}`, lootDrop.colors.ring));
+            return;
+        }
+
+        // 3. Hotbar is FULL -> Replace & drop currently equipped item (or Slot 2 if holding Pickaxe)
+        const replaceIdx = (this.activeSlot >= 1 && this.activeSlot <= 4) ? this.activeSlot : 1;
+        const oldItem = this.hotbar[replaceIdx];
+        const oldDropData = oldItem.kind === 'weapon'
+            ? { kind: 'weapon', weaponId: oldItem.id, label: oldItem.name, rarity: oldItem.rarity, ammo: oldItem.ammo }
+            : { kind: oldItem.subType, label: oldItem.name, rarity: oldItem.rarity, count: oldItem.count };
+
+        lootDrops.push(new LootDrop(this.x + Math.cos(this.angle) * 20, this.y + Math.sin(this.angle) * 20, this.angle + (Math.random() - 0.5) * 0.4, oldDropData, 75));
+
+        this.hotbar[replaceIdx] = newSlotObj;
+        this.selectSlot(replaceIdx);
+        topParticles.push(new FloatingText(lootDrop.x, lootDrop.y - 18, `Swapped for ${newSlotObj.name}!`, lootDrop.colors.ring));
+    }
+
+    update(dt) {
+        this.idleTime += dt * 2.6;
+        this.slideCooldown = Math.max(0, this.slideCooldown - dt);
+        this.equipBlend = Math.min(1, this.equipBlend + dt * 7.5);
+
+        // Read directional movement input
+        let dx = 0; let dy = 0;
+        if (keys.w) dy -= 1;
+        if (keys.s) dy += 1;
+        if (keys.a) dx -= 1;
+        if (keys.d) dx += 1;
+
+        const hasMove = (dx !== 0 || dy !== 0);
+        if (hasMove) {
+            const length = Math.sqrt(dx * dx + dy * dy);
+            dx /= length;
+            dy /= length;
+            this.moveAngle = Math.atan2(dy, dx);
+        }
+
+        // Trigger Tactical Slide
+        if (keys.c && hasMove && !this.isSliding && !this.isExhausted && this.slideCooldown <= 0 && this.stamina >= 20) {
+            this.isSliding = true;
+            this.slideTimer = this.slideDuration;
+            this.slideCooldown = 0.75;
+            this.slideDir = { x: dx, y: dy };
+            this.moveAngle = Math.atan2(dy, dx);
+            this.stamina = Math.max(0, this.stamina - 20);
+            if (this.stamina <= 0) {
+                this.stamina = 0;
+                this.isExhausted = true;
+            }
+            this.isInspecting = false;
+            this.spawnDustBurst(5, 70);
+        }
+
+        // Update Movement (Slide vs Walk/Sprint)
+        if (this.isSliding) {
+            this.isSprinting = false;
+            this.slideTimer -= dt;
+            const slideProgress = 1 - Math.max(0, this.slideTimer / this.slideDuration);
+            const slideSpeed = 590 * (1 - slideProgress * 0.65);
+
+            this.x += this.slideDir.x * slideSpeed * dt;
+            this.y += this.slideDir.y * slideSpeed * dt;
+            this.moveBlend = 1;
+
+            this.dustTimer -= dt;
+            if (this.dustTimer <= 0) {
+                this.dustTimer = 0.045;
+                this.spawnDustBurst(2, 45);
+            }
+
+            if (this.slideTimer <= 0) {
+                this.isSliding = false;
+            }
+        } else {
+            const canSprint = !this.isExhausted && this.stamina > 0;
+            const wantsSprint = keys.shift && hasMove && canSprint;
+            if (wantsSprint) {
+                this.isSprinting = true;
+                this.stamina = Math.max(0, this.stamina - 24 * dt);
+                if (this.stamina <= 0) {
+                    this.stamina = 0;
+                    this.isExhausted = true;
+                    this.isSprinting = false;
+                }
+            } else {
+                this.isSprinting = false;
+                this.stamina = Math.min(this.maxStamina, this.stamina + 20 * dt);
+                if (this.isExhausted && this.stamina >= 20) {
+                    this.isExhausted = false;
+                }
+            }
+
+            const activeSpeed = this.isSprinting ? this.sprintSpeed : this.baseSpeed;
+            this.x += dx * activeSpeed * dt;
+            this.y += dy * activeSpeed * dt;
+
+            if (hasMove) {
+                this.walkTime += dt * (this.isSprinting ? 15 : 10.5);
+                this.moveBlend = Math.min(1, this.moveBlend + dt * 10);
+                if (this.isSprinting) {
+                    this.dustTimer -= dt;
+                    if (this.dustTimer <= 0) {
+                        this.dustTimer = 0.14;
+                        this.spawnDustBurst(1, 35);
+                    }
+                }
+            } else {
+                this.moveBlend = Math.max(0, this.moveBlend - dt * 10);
+            }
+        }
+
+        // Keep player within island shoreline bounds
+        const distFromIslandCenter = Math.hypot(this.x - ISLAND.centerX, this.y - ISLAND.centerY);
+        if (distFromIslandCenter > ISLAND.beachRadius - 20) {
+            const ang = Math.atan2(this.y - ISLAND.centerY, this.x - ISLAND.centerX);
+            this.x = ISLAND.centerX + Math.cos(ang) * (ISLAND.beachRadius - 20);
+            this.y = ISLAND.centerY + Math.sin(ang) * (ISLAND.beachRadius - 20);
+        }
+
+        const upperBodyBusy = mouse.down || this.isReloading || this.isSwinging || this.isInspecting || this.actionTimer > 0 || this.currentRecoil > 0.5;
+        const targetSprintPose = (this.isSprinting && !upperBodyBusy) ? 1 : 0;
+        this.sprintBlend += (targetSprintPose - this.sprintBlend) * Math.min(1, dt * 10);
+
+        this.slideBlend += ((this.isSliding ? 1 : 0) - this.slideBlend) * Math.min(1, dt * 14);
+        this.reloadBlend += ((this.isReloading ? 1 : 0) - this.reloadBlend) * Math.min(1, dt * 12);
+        this.swingBlend += ((this.isSwinging ? 1 : 0) - this.swingBlend) * Math.min(1, dt * 14);
+
+        // Aiming + angular inertia
+        const screenCenterX = width / 2;
+        const screenCenterY = height / 2;
+        this.prevAngle = this.angle;
+        this.angle = Math.atan2(mouse.y - screenCenterY, mouse.x - screenCenterX);
+        let deltaAngle = this.angle - this.prevAngle;
+        while (deltaAngle > Math.PI) deltaAngle -= Math.PI * 2;
+        while (deltaAngle < -Math.PI) deltaAngle += Math.PI * 2;
+        const weightFactor = this.weapon.id === 'sniper' ? 0.55 : (this.weapon.id === 'shotgun' ? 0.42 : 0.3);
+        this.aimInertia = Math.max(-0.22, Math.min(0.22, this.aimInertia * 0.82 - deltaAngle * weightFactor));
+
+        // Interact Key (E)
+        if (keys.e) {
+            keys.e = false;
+            this.tryInteract();
+        }
+
+        // Drop Equipped Item (G or X)
+        if (keys.g || keys.x) {
+            keys.g = false;
+            keys.x = false;
+            this.dropCurrentItem();
+        }
+
+        // Toggle Blueprint Preview (B) & Quick-Build Wall (V)
+        if (keys.b) {
+            keys.b = false;
+            buildPreviewMode = !buildPreviewMode;
+        }
+        if (keys.v) {
+            keys.v = false;
+            this.buildWall();
+        }
+
+        // Hotbar Slot Selection (Keys 1-5 & Q quick-toggle Pickaxe)
+        if (keys['1']) { keys['1'] = false; this.selectSlot(0); }
+        if (keys['2']) { keys['2'] = false; this.selectSlot(1); }
+        if (keys['3']) { keys['3'] = false; this.selectSlot(2); }
+        if (keys['4']) { keys['4'] = false; this.selectSlot(3); }
+        if (keys['5']) { keys['5'] = false; this.selectSlot(4); }
+        if (keys.q) {
+            keys.q = false;
+            if (this.activeSlot === 0) {
+                if (this.hotbar[this.lastEquipSlot]) {
+                    this.selectSlot(this.lastEquipSlot);
+                } else {
+                    const fallback = this.hotbar.findIndex((s, idx) => idx > 0 && s !== null);
+                    if (fallback !== -1) this.selectSlot(fallback);
+                }
+            } else {
+                this.selectSlot(0);
+            }
+        }
+
+        // Inspect Trigger (F)
+        if (keys.f && !this.isInspecting && !this.isReloading && !this.isSwinging && this.actionTimer <= 0 && !mouse.down) {
+            this.isInspecting = true;
+            this.inspectTimer = 0;
+        }
+        if (this.isInspecting) {
+            this.inspectTimer += dt;
+            if (this.inspectTimer >= this.inspectDuration) {
+                this.isInspecting = false;
+            }
+        }
+
+        // Pickaxe Swing Animation (deliver hit at 45% apex)
+        if (this.isSwinging) {
+            this.swingTimer += dt;
+            const swingProgress = this.swingTimer / this.swingDuration;
+            if (swingProgress >= 0.45 && !this.swingDealtDamage) {
+                this.swingDealtDamage = true;
+                this.performPickaxeHit();
+            }
+            if (this.swingTimer >= this.swingDuration) {
+                this.isSwinging = false;
+            }
+        }
+
+        const slotItem = this.currentSlotItem;
+
+        // Delayed Auto-Reload
+        if (this.autoReloadTimer > 0) {
+            this.autoReloadTimer -= dt;
+            if (this.autoReloadTimer <= 0 && !this.isReloading && this.weapon.type !== 'melee' && this.weapon.type !== 'consumable' && slotItem && slotItem.ammo <= 0) {
+                this.startReload();
+            }
+        }
+
+        // Manual Reload Trigger (R)
+        if (keys.r && this.weapon.type !== 'melee' && this.weapon.type !== 'consumable' && !this.isReloading && slotItem && slotItem.ammo < this.weapon.magSize) {
+            this.autoReloadTimer = 0;
+            this.startReload();
+        }
+
+        // Active Reload Progress
+        if (this.isReloading) {
+            this.reloadTimer += dt;
+            if (this.reloadTimer >= this.reloadDuration) {
+                if (this.weapon.id === 'shotgun') {
+                    slotItem.ammo++;
+                    renderHotbarUI();
+                    if (slotItem.ammo < this.weapon.magSize && !mouse.down) {
+                        this.reloadTimer = 0;
+                    } else {
+                        this.isReloading = false;
+                        this.triggerMechanicalAction(this.weapon.pumpDuration);
+                    }
+                } else {
+                    slotItem.ammo = this.weapon.magSize;
+                    renderHotbarUI();
+                    this.isReloading = false;
+                    this.reloadNeedsBolt = false;
+                }
+            }
+        }
+
+        // Post-Shot Mechanical Action
+        if (this.actionTimer > 0) {
+            this.actionTimer = Math.max(0, this.actionTimer - dt);
+            const progress = 1 - (this.actionTimer / this.actionDuration);
+            const cycle = Math.sin(progress * Math.PI);
+            if (progress >= 0.45 && !this.actionShellEjected) {
+                this.actionShellEjected = true;
+                if (this.weapon.id === 'shotgun' || this.weapon.id === 'sniper') {
+                    const ejX = this.x + Math.cos(this.angle) * 14 - Math.sin(this.angle) * 9;
+                    const ejY = this.y + Math.sin(this.angle) * 14 + Math.cos(this.angle) * 9;
+                    groundParticles.push(new Casing(ejX, ejY, this.angle, this.weapon.id === 'shotgun'));
+                }
+            }
+            if (this.weapon.id === 'shotgun') {
+                this.pumpOffset = cycle * 11;
+            } else if (this.weapon.id === 'sniper') {
+                this.boltOffset = cycle * 9;
+            }
+        } else {
+            this.pumpOffset = 0;
+            if (this.weapon.id === 'sniper' && !this.isInspecting) {
+                this.boltOffset = 0;
+            }
+        }
+
+        // Primary Action: Blueprint vs Consumable vs Pickaxe vs Gun Fire
+        if (buildPreviewMode && mouse.justPressed) {
+            this.buildWall();
+            mouse.justPressed = false;
+            return;
+        }
+
+        if (this.weapon.type === 'consumable') {
+            if (mouse.justPressed && slotItem && slotItem.kind === 'consumable') {
+                this.useConsumable();
+            }
+        } else if (this.weapon.type === 'melee') {
+            if (mouse.down && !this.isSwinging) {
+                const now = performance.now();
+                if (now - this.lastFired > this.weapon.fireRate) {
+                    this.isInspecting = false;
+                    this.isSwinging = true;
+                    this.swingTimer = 0;
+                    this.swingDealtDamage = false;
+                    this.swingDir *= -1;
+                    this.lastFired = now;
+                }
+            }
+        } else {
+            const canTrigger = this.weapon.type === 'auto' ? mouse.down : mouse.justPressed;
+            if (canTrigger && !this.isReloading && this.actionTimer <= 0) {
+                this.isInspecting = false;
+                const now = performance.now();
+                if (now - this.lastFired > this.weapon.fireRate) {
+                    if (slotItem && slotItem.ammo > 0) {
+                        this.shoot();
+                        this.lastFired = now;
+                    } else if (this.autoReloadTimer <= 0) {
+                        this.startReload();
+                    }
+                }
+            } else if (mouse.justPressed && this.isReloading && this.weapon.id === 'shotgun' && slotItem && slotItem.ammo > 0) {
+                this.isReloading = false;
+                this.isInspecting = false;
+                this.shoot();
+                this.lastFired = performance.now();
+            }
+        }
+
+        mouse.justPressed = false;
+
+        // Recover recoil, muzzle climb & AR bolt
+        this.currentRecoil = Math.max(0, this.currentRecoil - (dt * 32));
+        this.recoilAngle *= Math.pow(0.001, dt);
+        if (this.weapon.id === 'ar' && !this.isInspecting) {
+            this.boltOffset = Math.max(0, this.boltOffset - (dt * 65));
+        }
+        
+        // Update HUD
+        if (this.weapon.type === 'melee') {
+            uiRecoilBar.style.width = this.isSwinging ? '100%' : '0%';
+            uiAmmoDisplay.textContent = 'MELEE / HARVEST';
+        } else if (this.weapon.type === 'consumable') {
+            uiRecoilBar.style.width = '0%';
+            uiAmmoDisplay.textContent = `STACK x${slotItem ? slotItem.count : 0}`;
+        } else {
+            uiRecoilBar.style.width = `${Math.min(100, (this.currentRecoil / this.weapon.recoil) * 100)}%`;
+            uiAmmoDisplay.textContent = `${slotItem ? slotItem.ammo : 0} / ${this.weapon.magSize}`;
+        }
+        uiReloadStatus.classList.toggle('hidden', !this.isReloading);
+        uiStaminaBar.style.width = `${(this.stamina / this.maxStamina) * 100}%`;
+        uiStaminaBar.className = this.isExhausted
+            ? 'bg-rose-500 h-full transition-all duration-75'
+            : 'bg-emerald-400 h-full transition-all duration-75';
+        uiShieldBar.style.width = `${(this.shield / this.maxShield) * 100}%`;
+        uiShieldText.textContent = Math.round(this.shield);
+        uiHpBar.style.width = `${(this.hp / this.maxHp) * 100}%`;
+        uiHpText.textContent = Math.round(this.hp);
+        uiMatWood.textContent = this.materials.wood;
+        uiMatBrick.textContent = this.materials.brick;
+        uiMatMetal.textContent = this.materials.metal;
+
+        if (this.isExhausted) {
+            uiMoveStateLabel.textContent = 'EXHAUSTED (20%)';
+            uiMoveStateLabel.className = 'text-rose-400 font-semibold';
+        } else if (this.isSliding) {
+            uiMoveStateLabel.textContent = 'SLIDING';
+            uiMoveStateLabel.className = 'text-sky-300 font-semibold';
+        } else if (this.isSprinting) {
+            uiMoveStateLabel.textContent = 'SPRINTING';
+            uiMoveStateLabel.className = 'text-amber-300 font-semibold';
+        } else if (this.isInspecting) {
+            uiMoveStateLabel.textContent = 'INSPECTING';
+            uiMoveStateLabel.className = 'text-purple-300 font-semibold';
+        } else {
+            uiMoveStateLabel.textContent = 'READY';
+            uiMoveStateLabel.className = 'text-emerald-300 font-semibold';
+        }
+    }
+
+    takeDamage(amount, label = 'Hit!') {
+        let remaining = amount;
+        if (this.shield > 0) {
+            const absorbed = Math.min(this.shield, remaining);
+            this.shield -= absorbed;
+            remaining -= absorbed;
+        }
+        if (remaining > 0) {
+            this.hp = Math.max(0, this.hp - remaining);
+        }
+        topParticles.push(new FloatingText(this.x, this.y - 26, `-${amount} ${label}`, '#fda4af'));
+        screenShake = 5;
+        if (this.hp <= 0) {
+            this.hp = 100;
+            this.shield = 50;
+            this.x = STORM.centerX;
+            this.y = STORM.centerY;
+            topParticles.push(new FloatingText(this.x, this.y - 30, 'Respawned in Safe Zone!', '#4ade80'));
+        }
+    }
+
+    useConsumable() {
+        const item = this.currentSlotItem;
+        if (!item || item.kind !== 'consumable') return;
+        if (item.subType === 'shield') {
+            if (this.shield >= this.maxShield) {
+                topParticles.push(new FloatingText(this.x, this.y - 20, 'Shield Already Full!', '#7dd3fc'));
+                return;
+            }
+            this.shield = Math.min(this.maxShield, this.shield + 25);
+            topParticles.push(new FloatingText(this.x, this.y - 22, '+25 Shield', '#38bdf8'));
+        } else if (item.subType === 'medkit') {
+            if (this.hp >= this.maxHp) {
+                topParticles.push(new FloatingText(this.x, this.y - 20, 'HP Already Full!', '#86efac'));
+                return;
+            }
+            this.hp = Math.min(this.maxHp, this.hp + 45);
+            topParticles.push(new FloatingText(this.x, this.y - 22, '+45 HP', '#4ade80'));
+        }
+        item.count--;
+        if (item.count <= 0) {
+            this.hotbar[this.activeSlot] = null;
+            const nextSlot = this.hotbar.findIndex((s, idx) => idx > 0 && s !== null);
+            this.selectSlot(nextSlot !== -1 ? nextSlot : 0);
+        } else {
+            renderHotbarUI();
+        }
+    }
+
+    tryInteract() {
+        let nearestChest = null;
+        let chestDist = 96;
+        for (const prop of props) {
+            if (prop.type === 'chest' && !prop.isOpen && !prop.isOpening) {
+                const d = Math.hypot(prop.x - this.x, prop.y - this.y);
+                if (d < chestDist) {
+                    chestDist = d;
+                    nearestChest = prop;
+                }
+            }
+        }
+        if (nearestChest) {
+            nearestChest.open();
+            return;
+        }
+
+        let nearestLoot = null;
+        let lootDist = 84;
+        for (const loot of lootDrops) {
+            if (loot.collected) continue;
+            const d = Math.hypot(loot.x - this.x, loot.y - this.y);
+            if (d < lootDist) {
+                lootDist = d;
+                nearestLoot = loot;
+            }
+        }
+        if (nearestLoot) {
+            nearestLoot.collect(this);
+        }
+    }
+
+    spawnDustBurst(count, speed) {
+        for (let i = 0; i < count; i++) {
+            const spreadAngle = this.moveAngle + Math.PI + (Math.random() - 0.5) * 1.1;
+            groundParticles.push(new DustPuff(
+                this.x + (Math.random() - 0.5) * 12,
+                this.y + (Math.random() - 0.5) * 12,
+                spreadAngle,
+                speed * (0.6 + Math.random() * 0.6)
+            ));
+        }
+    }
+
+    getBuildPlacement() {
+        const buildDist = 76;
+        const bx = this.x + Math.cos(this.angle) * buildDist;
+        const by = this.y + Math.sin(this.angle) * buildDist;
+        const bAngle = this.angle + Math.PI / 2;
+        return { x: bx, y: by, angle: bAngle };
+    }
+
+    buildWall(remotePos = null) {
+        const isRemote = !!remotePos;
+        const pos = remotePos || this.getBuildPlacement();
+        if (!isRemote) {
+            const cost = 10;
+            if (this.materials.wood < cost) {
+                topParticles.push(new FloatingText(pos.x, pos.y - 14, 'Need 10 Wood!', '#fda4af'));
+                return;
+            }
+            for (const p of props) {
+                if (p.type === 'wall' && Math.hypot(p.x - pos.x, p.y - pos.y) < 38) {
+                    return;
+                }
+            }
+            this.materials.wood -= cost;
+            if (window.Multiplayer) {
+                window.Multiplayer.sendEvent({ type: 'build', x: pos.x, y: pos.y, angle: pos.angle });
+            }
+        }
+
+        const builtWall = new Prop('wall', pos.x, pos.y, pos.angle);
+        builtWall.buildProgress = 0;
+        props.push(builtWall);
+
+        if (!isRemote) {
+            screenShake = 3;
+            topParticles.push(new FloatingText(pos.x, pos.y - 18, '-10 Wood', '#fcd34d'));
+        }
+        for (let i = 0; i < 10; i++) {
+            topParticles.push(new DebrisParticle(pos.x + (Math.random() - 0.5) * 40, pos.y + (Math.random() - 0.5) * 40, 'wood', false));
+        }
+    }
+
+    performPickaxeHit() {
+        const reach = 96;
+        const hitX = this.x + Math.cos(this.angle) * reach;
+        const hitY = this.y + Math.sin(this.angle) * reach;
+
+        let closestProp = null;
+        let closestDist = Infinity;
+
+        for (const prop of props) {
+            if (!prop.destructible || prop.hp <= 0) continue;
+            const d = Math.hypot(prop.x - hitX, prop.y - hitY);
+            if (d <= prop.hitRadius + 40 && d < closestDist) {
+                closestDist = d;
+                closestProp = prop;
+            }
+        }
+
+        if (closestProp) {
+            const impactX = closestProp.x + (this.x - closestProp.x) * 0.35;
+            const impactY = closestProp.y + (this.y - closestProp.y) * 0.35;
+            const destroyed = closestProp.takeDamage(this.weapon.damage, impactX, impactY);
+
+            topParticles.push(new ImpactShockwave(impactX, impactY, '#38bdf8'));
+
+            const baseGain = closestProp.material === 'wood' ? 10 : (closestProp.material === 'brick' ? 8 : 6);
+            const totalGain = baseGain + Math.floor(Math.random() * 5) + (destroyed ? baseGain : 0);
+            this.materials[closestProp.material] += totalGain;
+
+            const labelMap = {
+                wood: { text: `+${totalGain} Wood`, color: '#fcd34d' },
+                brick: { text: `+${totalGain} Brick`, color: '#fda4af' },
+                metal: { text: `+${totalGain} Metal`, color: '#7dd3fc' }
+            };
+            const info = labelMap[closestProp.material];
+            topParticles.push(new FloatingText(impactX, impactY - 12, info.text, info.color));
+            screenShake = destroyed ? 7.5 : 4;
+        }
+    }
+
+    startReload() {
+        const slotItem = this.currentSlotItem;
+        if (!slotItem || slotItem.kind !== 'weapon') return;
+        this.reloadNeedsBolt = (this.weapon.id === 'sniper' && slotItem.ammo === 0);
+        this.isReloading = true;
+        this.isInspecting = false;
+        this.reloadTimer = 0;
+        this.reloadDuration = this.weapon.reloadTime;
+        this.actionTimer = 0;
+        this.boltOffset = 0;
+        this.pumpOffset = 0;
+
+        if (this.weapon.id === 'ar' || this.weapon.id === 'sniper') {
+            const magForward = this.weapon.id === 'sniper' ? 24 : 20;
+            const magX = this.x + Math.cos(this.angle) * magForward - Math.sin(this.angle) * this.weaponOffset.y;
+            const magY = this.y + Math.sin(this.angle) * magForward + Math.cos(this.angle) * this.weaponOffset.y;
+            groundParticles.push(new SpentMag(magX, magY, this.angle, this.weapon.id));
+        }
+    }
+
+    triggerMechanicalAction(duration) {
+        this.actionDuration = duration;
+        this.actionTimer = duration;
+        this.actionShellEjected = false;
+    }
+
+    shoot() {
+        const slotItem = this.currentSlotItem;
+        if (!slotItem || slotItem.kind !== 'weapon') return;
+        slotItem.ammo--;
+        renderHotbarUI();
+
+        const kickback = this.weapon.recoil;
+        this.currentRecoil = kickback;
+        this.recoilAngle = -0.055 * (kickback / 4) + (Math.random() - 0.5) * 0.03;
+        screenShake = kickback * 1.4;
+
+        const barrelDist = this.weapon.muzzleDist - this.currentRecoil * 0.4;
+        const sideOffset = this.weaponOffset.y;
+        const flashX = this.x + Math.cos(this.angle) * barrelDist - Math.sin(this.angle) * sideOffset;
+        const flashY = this.y + Math.sin(this.angle) * barrelDist + Math.cos(this.angle) * sideOffset;
+        
+        topParticles.push(new MuzzleFlash(flashX, flashY, this.angle, this.weapon.id));
+        topParticles.push(new SmokePuff(flashX, flashY, this.angle));
+
+        if (this.weapon.id === 'ar') {
+            this.boltOffset = 7;
+            const ejX = this.x + Math.cos(this.angle) * 14 - Math.sin(this.angle) * 9;
+            const ejY = this.y + Math.sin(this.angle) * 14 + Math.cos(this.angle) * 9;
+            groundParticles.push(new Casing(ejX, ejY, this.angle, false));
+        } else if (this.weapon.id === 'shotgun') {
+            this.triggerMechanicalAction(this.weapon.pumpDuration);
+        } else if (this.weapon.id === 'sniper') {
+            this.triggerMechanicalAction(this.weapon.boltDuration);
+        }
+
+        const pellets = this.weapon.pellets || 1;
+        const shotAngles = [];
+        for (let i = 0; i < pellets; i++) {
+            const spread = (Math.random() - 0.5) * this.weapon.spread;
+            const bAng = this.angle + spread;
+            shotAngles.push(bAng);
+            projectiles.push(new Projectile(flashX, flashY, bAng, this.weapon.damage, 'local'));
+        }
+
+        if (window.Multiplayer) {
+            window.Multiplayer.sendEvent({
+                type: 'shoot',
+                x: flashX,
+                y: flashY,
+                angles: shotAngles,
+                weaponId: this.weapon.id,
+                damage: this.weapon.damage
+            });
+        }
+
+        if (slotItem.ammo <= 0 && this.weapon.id !== 'shotgun') {
+            this.autoReloadTimer = this.weapon.id === 'sniper' ? (this.weapon.boltDuration + 0.15) : 0.42;
+        }
+    }
+
+    drawArm(ctx, shoulderX, shoulderY, handX, handY) {
+        ctx.save();
+        ctx.strokeStyle = '#263238';
+        ctx.lineWidth = 8.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(shoulderX, shoulderY);
+        ctx.lineTo(handX, handY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#37474F';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(shoulderX, shoulderY);
+        ctx.lineTo(handX, handY);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+
+        const breath = Math.sin(this.idleTime);
+        const walkSway = Math.sin(this.walkTime) * 1.4 * this.moveBlend;
+        const equipDrawOffset = (1 - Math.sin(this.equipBlend * (Math.PI / 2))) * 6;
+
+        // 1. Draw Animated Tactical Boots
+        const bootImg = ASSETS.boot;
+        const stride = Math.sin(this.walkTime) * (6.2 + this.sprintBlend * 3.2) * this.moveBlend * (1 - this.slideBlend);
+        const slideForward = this.slideBlend * 11;
+        const leftFootX = 2 + stride + slideForward;
+        const rightFootX = 2 - stride + slideForward * 1.35;
+        ctx.drawImage(bootImg, leftFootX - bootImg.width / 2, -8 - bootImg.height / 2);
+        ctx.drawImage(bootImg, rightFootX - bootImg.width / 2, 8 - bootImg.height / 2);
+
+        // 2. Draw Lower Player Body
+        ctx.save();
+        const bodyScale = 1 + breath * 0.014;
+        ctx.scale(bodyScale, bodyScale);
+        ctx.shadowColor = 'rgba(0,0,0,0.4)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 5;
+        ctx.drawImage(ASSETS.playerBody, -32, -32);
+        ctx.restore();
+
+        const handImg = ASSETS.hand;
+
+        // ============================================================
+        // BRANCH A: PICKAXE EQUIPPED (Reduced Item Scale = 0.76)
+        // ============================================================
+        if (this.weapon.id === 'pickaxe') {
+            const axeScale = WEAPONS.pickaxe.scale;
+            const idleAngle = -0.82 + breath * 0.03 + walkSway * 0.02 - this.sprintBlend * 0.25 + equipDrawOffset * 0.06;
+            let axePivotX = 13 - equipDrawOffset;
+            let axePivotY = 8.5;
+            let axeAngle = idleAngle;
+            let axeSpin = 0;
+
+            if (this.isSwinging || this.swingBlend > 0.01) {
+                const sp = Math.min(1, this.swingTimer / this.swingDuration);
+                const dir = this.swingDir;
+                let rawSwingAngle;
+                if (sp < 0.32) {
+                    const t = sp / 0.32;
+                    const ease = 0.5 - 0.5 * Math.cos(t * Math.PI);
+                    rawSwingAngle = (-0.82 - ease * 0.72) * dir;
+                } else if (sp < 0.60) {
+                    const t = (sp - 0.32) / 0.28;
+                    const easeOut = 1 - Math.pow(1 - t, 2.5);
+                    rawSwingAngle = (-1.54 + easeOut * 2.68) * dir;
+                } else if (sp < 0.76) {
+                    const t = (sp - 0.60) / 0.16;
+                    rawSwingAngle = (1.14 + Math.sin(t * Math.PI) * 0.12) * dir;
+                } else {
+                    const t = (sp - 0.76) / 0.24;
+                    const easeBack = 0.5 - 0.5 * Math.cos(t * Math.PI);
+                    rawSwingAngle = (1.14 * dir) * (1 - easeBack) + idleAngle * easeBack;
+                }
+                const blend = this.isSwinging ? 1 : this.swingBlend;
+                axeAngle = idleAngle * (1 - blend) + rawSwingAngle * blend;
+                axePivotX = 13 + Math.sin(sp * Math.PI) * 6 * blend;
+                axePivotY = 8.5 * (1 - blend) + (4.5 * dir) * blend;
+            }
+
+            let handRPos = {
+                x: axePivotX + Math.cos(axeAngle) * 11,
+                y: axePivotY + Math.sin(axeAngle) * 11
+            };
+            let handLPos = {
+                x: axePivotX + Math.cos(axeAngle) * 3,
+                y: axePivotY + Math.sin(axeAngle) * 3
+            };
+
+            if (this.isInspecting) {
+                const ip = this.inspectTimer / this.inspectDuration;
+                axePivotX = 19;
+                axePivotY = 3.5;
+                if (ip < 0.45) {
+                    const spinP = 0.5 - 0.5 * Math.cos((ip / 0.45) * Math.PI);
+                    axeSpin = spinP * Math.PI * 2;
+                    axeAngle = -0.45;
+                    handRPos = { x: 19, y: 3.5 };
+                    handLPos = { x: 13, y: -12 };
+                } else {
+                    const holdP = Math.sin(((ip - 0.45) / 0.55) * Math.PI);
+                    axeAngle = -0.45 - holdP * 0.5;
+                    handRPos = { x: 17, y: 6 };
+                    handLPos = { x: 21, y: -5 - holdP * 3 };
+                }
+            }
+
+            this.drawArm(ctx, 2, -13, handLPos.x, handLPos.y);
+            this.drawArm(ctx, 2, 13, handRPos.x, handRPos.y);
+
+            if (this.isSwinging) {
+                const sp = this.swingTimer / this.swingDuration;
+                if (sp > 0.28 && sp < 0.66) {
+                    const trailAlpha = Math.sin(((sp - 0.28) / 0.38) * Math.PI) * 0.62;
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${trailAlpha * 0.65})`;
+                    ctx.lineWidth = 11;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    if (this.swingDir === 1) {
+                        ctx.arc(axePivotX, axePivotY, 52, axeAngle - 0.9, axeAngle);
+                    } else {
+                        ctx.arc(axePivotX, axePivotY, 52, axeAngle, axeAngle + 0.9);
+                    }
+                    ctx.stroke();
+
+                    ctx.strokeStyle = `rgba(224, 242, 254, ${trailAlpha})`;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    if (this.swingDir === 1) {
+                        ctx.arc(axePivotX, axePivotY, 54, axeAngle - 0.75, axeAngle);
+                    } else {
+                        ctx.arc(axePivotX, axePivotY, 54, axeAngle, axeAngle + 0.75);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            ctx.save();
+            ctx.translate(axePivotX, axePivotY);
+            ctx.rotate(axeAngle + axeSpin);
+            ctx.scale(axeScale, ((this.isSwinging || this.swingBlend > 0.3) && this.swingDir === -1) ? -axeScale : axeScale);
+            const axeImg = ASSETS.pickaxe;
+            ctx.drawImage(axeImg, -10, -axeImg.height / 2);
+            ctx.restore();
+
+            ctx.drawImage(handImg, handLPos.x - 8, handLPos.y - 8);
+            ctx.drawImage(handImg, handRPos.x - 8, handRPos.y - 8);
+
+            ctx.save();
+            ctx.translate(breath * 0.35, 0);
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+            ctx.drawImage(ASSETS.playerHead, -32, -32);
+            ctx.restore();
+
+            ctx.restore();
+            return;
+        }
+
+        // ============================================================
+        // BRANCH B: CONSUMABLE EQUIPPED (Reduced Item Scale = 0.48)
+        // ============================================================
+        if (this.weapon.type === 'consumable') {
+            const slotItem = this.currentSlotItem;
+            const itemImg = (slotItem && slotItem.subType === 'medkit') ? ASSETS.medkit : ASSETS.shieldPot;
+            const holdX = 18 + breath * 0.5;
+            const holdY = walkSway * 0.3;
+            const handLPos = { x: holdX - 2, y: holdY - 9 };
+            const handRPos = { x: holdX - 2, y: holdY + 9 };
+
+            this.drawArm(ctx, 2, -13, handLPos.x, handLPos.y);
+            this.drawArm(ctx, 2, 13, handRPos.x, handRPos.y);
+
+            ctx.save();
+            ctx.translate(holdX, holdY);
+            ctx.scale(WEAPONS.consumable.scale, WEAPONS.consumable.scale);
+            ctx.drawImage(itemImg, -itemImg.width / 2, -itemImg.height / 2);
+            ctx.restore();
+
+            ctx.drawImage(handImg, handLPos.x - 8, handLPos.y - 8);
+            ctx.drawImage(handImg, handRPos.x - 8, handRPos.y - 8);
+
+            ctx.save();
+            ctx.translate(breath * 0.35, 0);
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+            ctx.drawImage(ASSETS.playerHead, -32, -32);
+            ctx.restore();
+
+            ctx.restore();
+            return;
+        }
+
+        // ============================================================
+        // BRANCH C: FIREARMS EQUIPPED (Reduced Scale = 0.64 - 0.66)
+        // ============================================================
+        const gunScale = this.weapon.scale || 0.66;
+        const sprintPump = Math.sin(this.walkTime) * 1.6 * this.sprintBlend;
+        let wpx = this.weaponOffset.x - this.currentRecoil * 0.7 - this.sprintBlend * 2.5 + sprintPump - equipDrawOffset;
+        let wpy = this.weaponOffset.y + walkSway * 0.25 + breath * 0.4 - this.sprintBlend * 6.0;
+        let weaponTilt = breath * 0.014 - this.sprintBlend * 0.65 + this.recoilAngle + this.aimInertia + equipDrawOffset * 0.04;
+
+        let handLLocal = {
+            x: this.weapon.forendLocal.x - this.pumpOffset * gunScale,
+            y: this.weapon.forendLocal.y
+        };
+        let handRLocal = {
+            x: this.weapon.gripLocal.x + this.boltOffset * 0.4,
+            y: this.weapon.gripLocal.y
+        };
+
+        const toPlayerSpace = (lx, ly) => ({
+            x: wpx + lx * Math.cos(weaponTilt) - ly * Math.sin(weaponTilt),
+            y: wpy + lx * Math.sin(weaponTilt) + ly * Math.cos(weaponTilt)
+        });
+
+        let handLPos = toPlayerSpace(handLLocal.x, handLLocal.y);
+        let handRPos = toPlayerSpace(handRLocal.x, handRLocal.y);
+        let showMagInHand = false;
+
+        if (this.isInspecting) {
+            const ip = this.inspectTimer / this.inspectDuration;
+            const raise = ip < 0.20 ? (ip / 0.20) : (ip > 0.80 ? (1 - ip) / 0.20 : 1);
+            const smoothRaise = 0.5 - 0.5 * Math.cos(raise * Math.PI);
+
+            if (this.weapon.id === 'ar') {
+                wpx -= smoothRaise * 1.5;
+                wpy -= smoothRaise * 6.5;
+                weaponTilt -= smoothRaise * 0.7;
+                if (ip > 0.25 && ip < 0.75) {
+                    const check = Math.sin(((ip - 0.25) / 0.5) * Math.PI);
+                    this.boltOffset = check * 5.5;
+                    handLLocal = { x: 9 - this.boltOffset * 0.5, y: -2.5 };
+                } else {
+                    this.boltOffset = 0;
+                }
+            } else if (this.weapon.id === 'shotgun') {
+                wpx -= smoothRaise * 2.2;
+                wpy -= smoothRaise * 5.5;
+                weaponTilt -= smoothRaise * 0.55;
+                if (ip > 0.22 && ip < 0.78) {
+                    const rack = Math.sin(((ip - 0.22) / 0.56) * Math.PI);
+                    this.pumpOffset = rack * 9;
+                    handLLocal = { x: this.weapon.forendLocal.x - this.pumpOffset * gunScale, y: 0 };
+                } else {
+                    this.pumpOffset = 0;
+                }
+            } else if (this.weapon.id === 'sniper') {
+                wpx -= smoothRaise * 3;
+                wpy -= smoothRaise * 6;
+                weaponTilt -= smoothRaise * 0.62;
+                if (ip > 0.18 && ip < 0.52) {
+                    const scopeAdjust = Math.sin(((ip - 0.18) / 0.34) * Math.PI);
+                    handLLocal = { x: 12, y: -3.2 * scopeAdjust };
+                } else if (ip >= 0.52 && ip < 0.85) {
+                    const boltCheck = Math.sin(((ip - 0.52) / 0.33) * Math.PI);
+                    this.boltOffset = boltCheck * 8.5;
+                    handRLocal = { x: 9 - this.boltOffset * 0.5, y: 4 };
+                } else {
+                    this.boltOffset = 0;
+                }
+            }
+            handLPos = toPlayerSpace(handLLocal.x, handLLocal.y);
+            handRPos = toPlayerSpace(handRLocal.x, handRLocal.y);
+        }
+
+        if (this.isReloading || this.reloadBlend > 0.01) {
+            const p = Math.min(1, this.reloadTimer / Math.max(0.01, this.reloadDuration));
+            const rb = this.reloadBlend;
+
+            if (this.weapon.id === 'shotgun') {
+                weaponTilt -= 0.30 * rb;
+                handRPos = toPlayerSpace(handRLocal.x, handRLocal.y);
+                const feed = Math.sin(p * Math.PI) * rb;
+                const portPos = toPlayerSpace(7, 0.4);
+                const forendPos = toPlayerSpace(handLLocal.x, handLLocal.y);
+                handLPos = {
+                    x: forendPos.x + (portPos.x - forendPos.x) * feed,
+                    y: forendPos.y + (portPos.y - forendPos.y) * feed
+                };
+            } else if (this.weapon.id === 'sniper') {
+                if (p < 0.68) {
+                    const magPhase = p / 0.68;
+                    const magWave = Math.sin(magPhase * Math.PI) * rb;
+                    weaponTilt -= 0.24 * magWave;
+                    const magWell = toPlayerSpace(13, 0.4);
+                    const forendPos = toPlayerSpace(handLLocal.x, handLLocal.y);
+                    handLPos = {
+                        x: forendPos.x + (magWell.x - forendPos.x) * magWave,
+                        y: forendPos.y + (magWell.y - forendPos.y) * magWave
+                    };
+                    handRPos = toPlayerSpace(handRLocal.x, handRLocal.y);
+                    this.boltOffset = 0;
+                    showMagInHand = this.isReloading && magPhase > 0.25;
+                } else {
+                    const boltPhase = (p - 0.68) / 0.32;
+                    const boltCycle = Math.sin(boltPhase * Math.PI);
+                    weaponTilt -= 0.08 * (1 - boltPhase) * rb;
+                    this.boltOffset = this.reloadNeedsBolt ? boltCycle * 9 : 0;
+                    handLPos = toPlayerSpace(handLLocal.x, handLLocal.y);
+                    handRPos = this.reloadNeedsBolt
+                        ? toPlayerSpace(9 - this.boltOffset * 0.5, 4)
+                        : toPlayerSpace(handRLocal.x, handRLocal.y);
+                }
+            } else {
+                const magWave = Math.sin(p * Math.PI) * rb;
+                weaponTilt -= 0.28 * magWave;
+                const magWell = toPlayerSpace(9, 0.4);
+                const forendPos = toPlayerSpace(handLLocal.x, handLLocal.y);
+                handLPos = {
+                    x: forendPos.x + (magWell.x - forendPos.x) * magWave,
+                    y: forendPos.y + (magWell.y - forendPos.y) * magWave
+                };
+                handRPos = toPlayerSpace(handRLocal.x, handRLocal.y);
+                showMagInHand = this.isReloading && p > 0.25 && p < 0.90;
+            }
+        } else if (this.weapon.id === 'sniper' && this.actionTimer > 0) {
+            handRPos = toPlayerSpace(9 - this.boltOffset * 0.5, 4);
+        }
+
+        // Draw Support Arm & Hand FIRST
+        this.drawArm(ctx, 2, -13, handLPos.x, handLPos.y);
+        if (showMagInHand) {
+            ctx.save();
+            ctx.translate(handLPos.x, handLPos.y);
+            ctx.rotate(weaponTilt + 0.35);
+            ctx.fillStyle = this.weapon.id === 'sniper' ? '#1e293b' : '#334155';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(-4, -2.5, 8, 5);
+            ctx.strokeRect(-4, -2.5, 8, 5);
+            ctx.restore();
+        }
+        ctx.drawImage(handImg, handLPos.x - 8, handLPos.y - 8);
+
+        // Draw Trigger Arm Sleeve
+        this.drawArm(ctx, 2, 13, handRPos.x, handRPos.y);
+
+        // Draw Scaled Weapon Under-Parts & Main Body
+        ctx.save();
+        ctx.translate(wpx, wpy);
+        ctx.rotate(weaponTilt);
+        ctx.scale(gunScale, gunScale);
+
+        if (this.weapon.id === 'shotgun') {
+            const pumpImg = ASSETS.shotgunPump;
+            ctx.drawImage(pumpImg, 21 - this.pumpOffset, -pumpImg.height / 2);
+        }
+
+        const wImg = ASSETS[this.weapon.id];
+        ctx.drawImage(wImg, -20, -wImg.height / 2);
+
+        if (this.weapon.id === 'ar' && this.boltOffset > 0.2) {
+            ctx.fillStyle = '#95a5a6';
+            ctx.fillRect(10 - this.boltOffset, -4, 6, 2.5);
+        }
+
+        if (this.weapon.id === 'sniper') {
+            ctx.fillStyle = '#1e272e';
+            ctx.fillRect(13 - this.boltOffset, 2, 3, 5.5);
+            ctx.beginPath();
+            ctx.arc(14.5 - this.boltOffset, 8, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Draw Trigger Hand
+        ctx.drawImage(handImg, handRPos.x - 8, handRPos.y - 8);
+
+        // Draw Upper Player Head/Helmet on Top
+        ctx.save();
+        ctx.translate(breath * 0.35, 0);
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 2;
+        ctx.drawImage(ASSETS.playerHead, -32, -32);
+        ctx.restore();
+
+        ctx.restore();
+    }
+}
+
+class Prop {
+    constructor(type, x, y, angle=0) {
+        this.type = type;
+        this.x = x;
+        this.y = y;
+        this.angle = angle;
+        this.img = ASSETS[this.type];
+        this.wobbleTimer = 0;
+        this.hitFlash = 0;
+        this.buildProgress = 1;
+
+        this.isOpen = false;
+        this.isOpening = false;
+        this.openProgress = 0;
+        this.openLootSpawned = false;
+        this.canopyAlpha = 1.0;
+
+        const config = {
+            tree:       { destructible: true,  hp: 150, material: 'wood',  hitRadius: 48, collideRadius: 24 },
+            wall:       { destructible: true,  hp: 150, material: 'brick', hitRadius: 44, collideRadius: 22 },
+            rock:       { destructible: true,  hp: 200, material: 'brick', hitRadius: 38, collideRadius: 34 },
+            metalCrate: { destructible: true,  hp: 250, material: 'metal', hitRadius: 34, collideRadius: 30 },
+            chest:      { destructible: false, hp: 999, material: null,    hitRadius: 28, collideRadius: 24 }
+        }[type] || { destructible: false, hp: 999, material: null, hitRadius: 30, collideRadius: 24 };
+
+        this.destructible = config.destructible;
+        this.maxHp = config.hp;
+        this.hp = config.hp;
+        this.material = config.material;
+        this.hitRadius = config.hitRadius;
+        this.collideRadius = config.collideRadius;
+    }
+
+    open() {
+        if (this.type !== 'chest' || this.isOpen || this.isOpening) return;
+        this.isOpening = true;
+        this.openProgress = 0;
+        this.openLootSpawned = false;
+        this.wobbleTimer = 0.25;
+        screenShake = 5.5;
+
+        for (let i = 0; i < 16; i++) {
+            topParticles.push(new GoldSparkle(this.x, this.y));
+        }
+    }
+
+    spawnChestLoot() {
+        const weaponPool = [
+            { kind: 'weapon', weaponId: 'ar', label: 'Assault Rifle', rarity: 'rare', ammo: WEAPONS.ar.magSize },
+            { kind: 'weapon', weaponId: 'shotgun', label: 'Pump Shotgun', rarity: 'epic', ammo: WEAPONS.shotgun.magSize },
+            { kind: 'weapon', weaponId: 'sniper', label: 'Heavy Sniper', rarity: 'legendary', ammo: WEAPONS.sniper.magSize }
+        ];
+        const consumablePool = [
+            { kind: 'shield', label: 'Shield Potion', rarity: 'rare', count: 1 },
+            { kind: 'medkit', label: 'Medkit', rarity: 'epic', count: 1 }
+        ];
+        const chosenWeapon = weaponPool[Math.floor(Math.random() * weaponPool.length)];
+        const chosenConsumable = consumablePool[Math.floor(Math.random() * consumablePool.length)];
+        const items = [
+            chosenWeapon,
+            { kind: 'ammo', label: 'Ammo Pack', rarity: 'common' },
+            chosenConsumable
+        ];
+
+        const baseAngle = this.angle + Math.PI / 2;
+        items.forEach((item, idx) => {
+            const spread = (idx - 1) * 0.58 + (Math.random() - 0.5) * 0.2;
+            const dropAngle = baseAngle + spread;
+            lootDrops.push(new LootDrop(this.x, this.y, dropAngle, item));
+        });
+    }
+
+    takeDamage(amount, impactX, impactY) {
+        if (!this.destructible || this.hp <= 0) return false;
+        this.hp = Math.max(0, this.hp - amount);
+        this.wobbleTimer = 0.22;
+        this.hitFlash = 1.0;
+
+        const count = this.hp <= 0 ? 18 : 6;
+        for (let i = 0; i < count; i++) {
+            topParticles.push(new DebrisParticle(impactX, impactY, this.material, this.hp <= 0));
+        }
+        return this.hp <= 0;
+    }
+
+    update(dt) {
+        if (this.wobbleTimer > 0) this.wobbleTimer = Math.max(0, this.wobbleTimer - dt);
+        if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 5);
+        if (this.buildProgress < 1) this.buildProgress = Math.min(1, this.buildProgress + dt * 5.5);
+
+        if (this.isOpening) {
+            this.openProgress = Math.min(1, this.openProgress + dt * 1.55);
+            if (this.openProgress > 0.25 && this.openProgress < 0.75 && Math.random() < 0.55) {
+                topParticles.push(new GoldSparkle(this.x + (Math.random() - 0.5) * 28, this.y - 6));
+            }
+            if (this.openProgress >= 0.48 && !this.openLootSpawned) {
+                this.openLootSpawned = true;
+                this.spawnChestLoot();
+                for (let i = 0; i < 14; i++) {
+                    topParticles.push(new GoldSparkle(this.x, this.y));
+                }
+            }
+            if (this.openProgress >= 1) {
+                this.isOpening = false;
+                this.isOpen = true;
+                this.img = ASSETS.chestOpen;
+            }
+        }
+
+        if (this.type === 'tree' && player) {
+            const distToPlayer = Math.hypot(player.x - this.x, player.y - this.y);
+            const targetAlpha = distToPlayer < 78 ? 0.36 : 1.0;
+            this.canopyAlpha += (targetAlpha - this.canopyAlpha) * Math.min(1, dt * 10);
+        }
+    }
+    
+    draw(ctx) {
+        if (this.type === 'tree') {
+            ctx.save();
+            const wobbleX = this.wobbleTimer > 0 ? Math.sin(this.wobbleTimer * 65) * 4 * (this.wobbleTimer / 0.25) : 0;
+            ctx.translate(this.x + wobbleX, this.y);
+            ctx.fillStyle = 'rgba(11, 36, 14, 0.30)';
+            ctx.beginPath();
+            ctx.ellipse(0, 14, 56, 48, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#5c2d0c';
+            ctx.strokeStyle = '#241002';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(0, 14, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            return;
+        }
+
+        ctx.save();
+        const wobbleX = this.wobbleTimer > 0 ? Math.sin(this.wobbleTimer * 65) * 4 * (this.wobbleTimer / 0.25) : 0;
+        const buildEase = this.buildProgress < 1 ? (0.65 + 0.35 * Math.sin(this.buildProgress * (Math.PI / 2))) : 1;
+
+        let chestScaleX = 1;
+        let chestScaleY = 1;
+        if (this.isOpening) {
+            const p = this.openProgress;
+            if (p < 0.25) {
+                const t = p / 0.25;
+                chestScaleX = 1 + t * 0.08;
+                chestScaleY = 1 - t * 0.10;
+            } else if (p < 0.65) {
+                const t = Math.sin(((p - 0.25) / 0.40) * Math.PI);
+                chestScaleX = 1 - t * 0.05;
+                chestScaleY = 1 + t * 0.14;
+            } else {
+                const t = (p - 0.65) / 0.35;
+                const bounce = Math.sin(t * Math.PI * 2) * (1 - t) * 0.04;
+                chestScaleX = 1 - bounce;
+                chestScaleY = 1 + bounce;
+            }
+        }
+
+        const hitScale = (1 - this.hitFlash * 0.04) * buildEase;
+
+        ctx.translate(this.x + wobbleX, this.y);
+        ctx.rotate(this.angle);
+        ctx.scale(hitScale * chestScaleX, hitScale * chestScaleY);
+        
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 15;
+        ctx.shadowOffsetY = 10;
+
+        if (this.type === 'chest' && !this.isOpen) {
+            const openBoost = this.isOpening ? Math.sin(this.openProgress * Math.PI) * 0.45 : 0;
+            const pulse = 0.28 + Math.sin(performance.now() * 0.005) * 0.1 + openBoost;
+            const glowRadius = 44 + openBoost * 45;
+            const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, glowRadius);
+            grad.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.95, pulse + 0.25)})`);
+            grad.addColorStop(0.55, `rgba(250, 204, 21, ${pulse * 0.55})`);
+            grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        if (this.type === 'chest' && this.isOpening) {
+            const p = this.openProgress;
+            const lidSwing = p < 0.25 ? 0 : Math.min(1, (p - 0.25) / 0.45);
+            const easeLid = 1 - Math.pow(1 - lidSwing, 2.5);
+
+            ctx.drawImage(ASSETS.chestOpen, -ASSETS.chestOpen.width / 2, -ASSETS.chestOpen.height / 2);
+
+            if (easeLid > 0.05) {
+                const beamAlpha = Math.sin(Math.min(1, easeLid) * Math.PI * 0.85) * 0.72;
+                const beamGrad = ctx.createLinearGradient(0, 2, 0, -48);
+                beamGrad.addColorStop(0, `rgba(254, 249, 195, ${beamAlpha})`);
+                beamGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(-24, 2);
+                ctx.lineTo(24, 2);
+                ctx.lineTo(38, -46);
+                ctx.lineTo(-38, -46);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(0, -13);
+            ctx.scale(1, 1 - easeLid * 1.45);
+            ctx.drawImage(ASSETS.chest, -ASSETS.chest.width / 2, -15, ASSETS.chest.width, 32, -ASSETS.chest.width / 2, 0, ASSETS.chest.width, 32);
+            ctx.restore();
+        } else {
+            ctx.drawImage(this.img, -this.img.width / 2, -this.img.height / 2);
+        }
+        ctx.restore();
+
+        if (this.destructible && this.hp > 0 && this.hp < this.maxHp) {
+            const barW = 54;
+            const barH = 6;
+            const bx = this.x - barW / 2;
+            const by = this.y - this.hitRadius - 12;
+            const pct = this.hp / this.maxHp;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(bx - 1, by - 1, barW + 2, barH + 2, 3);
+            ctx.fill();
+
+            ctx.fillStyle = this.material === 'wood' ? '#f59e0b' : (this.material === 'brick' ? '#f43f5e' : '#38bdf8');
+            ctx.beginPath();
+            ctx.roundRect(bx, by, barW * pct, barH, 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    drawTop(ctx) {
+        if (this.type !== 'tree' || this.hp <= 0) return;
+        ctx.save();
+        const wobbleX = this.wobbleTimer > 0 ? Math.sin(this.wobbleTimer * 65) * 4 * (this.wobbleTimer / 0.25) : 0;
+        const hitScale = 1 - this.hitFlash * 0.04;
+        ctx.translate(this.x + wobbleX, this.y);
+        ctx.scale(hitScale, hitScale);
+        ctx.globalAlpha = this.canopyAlpha;
+        ctx.drawImage(this.img, -this.img.width / 2, -this.img.height / 2);
+        ctx.restore();
+
+        if (this.hp > 0 && this.hp < this.maxHp) {
+            const barW = 54;
+            const barH = 6;
+            const bx = this.x - barW / 2;
+            const by = this.y - this.hitRadius - 12;
+            const pct = this.hp / this.maxHp;
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(bx - 1, by - 1, barW + 2, barH + 2, 3);
+            ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.roundRect(bx, by, barW * pct, barH, 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+}
+
+/**
+ * ==========================================
+ * 3-LAYER BUILDING STRUCTURE (HOUSE, RESTAURANT & CABIN)
+ * ==========================================
+ */
+class Building {
+    constructor(kind, x, y, doorSide = 'east') {
+        this.kind = kind;
+        this.x = x;
+        this.y = y;
+        this.doorSide = doorSide;
+        this.w = kind === 'house' ? 350 : 410;
+        this.h = kind === 'house' ? 270 : 290;
+        this.roofAlpha = 1.0;
+        this.wallRects = [];
+        this.buildLayout();
+    }
+
+    buildLayout() {
+        const hw = this.w / 2;
+        const hh = this.h / 2;
+        const t = 18;
+        const doorW = 86;
+
+        // Top exterior wall (split if doorSide === 'north')
+        if (this.doorSide === 'north') {
+            const segW = (this.w - doorW) / 2;
+            this.wallRects.push({ x: this.x - hw, y: this.y - hh, w: segW, h: t, style: 'outer' });
+            this.wallRects.push({ x: this.x + hw - segW, y: this.y - hh, w: segW, h: t, style: 'outer' });
+        } else {
+            this.wallRects.push({ x: this.x - hw, y: this.y - hh, w: this.w, h: t, style: 'outer' });
+        }
+
+        // Bottom exterior wall (split if doorSide === 'south')
+        if (this.doorSide === 'south') {
+            const segW = (this.w - doorW) / 2;
+            this.wallRects.push({ x: this.x - hw, y: this.y + hh - t, w: segW, h: t, style: 'outer' });
+            this.wallRects.push({ x: this.x + hw - segW, y: this.y + hh - t, w: segW, h: t, style: 'outer' });
+        } else {
+            this.wallRects.push({ x: this.x - hw, y: this.y + hh - t, w: this.w, h: t, style: 'outer' });
+        }
+
+        // Left wall (split if doorSide === 'west')
+        if (this.doorSide === 'west') {
+            const segH = (this.h - doorW) / 2;
+            this.wallRects.push({ x: this.x - hw, y: this.y - hh, w: t, h: segH, style: 'outer' });
+            this.wallRects.push({ x: this.x - hw, y: this.y + hh - segH, w: t, h: segH, style: 'outer' });
+        } else {
+            this.wallRects.push({ x: this.x - hw, y: this.y - hh, w: t, h: this.h, style: 'outer' });
+        }
+
+        // Right wall (split if doorSide === 'east')
+        if (this.doorSide === 'east') {
+            const segH = (this.h - doorW) / 2;
+            this.wallRects.push({ x: this.x + hw - t, y: this.y - hh, w: t, h: segH, style: 'outer' });
+            this.wallRects.push({ x: this.x + hw - t, y: this.y + hh - segH, w: t, h: segH, style: 'outer' });
+        } else {
+            this.wallRects.push({ x: this.x + hw - t, y: this.y - hh, w: t, h: this.h, style: 'outer' });
+        }
+
+        // Interior Furniture
+        if (this.kind === 'house') {
+            this.wallRects.push({ x: this.x - hw + 26, y: this.y - hh + 26, w: 96, h: 28, style: 'counter' });
+            if (this.doorSide !== 'south') {
+                this.wallRects.push({ x: this.x - 18, y: this.y + 34, w: 72, h: 42, style: 'table' });
+            } else {
+                this.wallRects.push({ x: this.x + 56, y: this.y - 16, w: 72, h: 42, style: 'table' });
+            }
+        } else {
+            this.wallRects.push({ x: this.x + 48, y: this.y - hh + 26, w: 26, h: 165, style: 'counter' });
+            this.wallRects.push({ x: this.x - hw + 34, y: this.y - hh + 38, w: 68, h: 38, style: 'table' });
+            this.wallRects.push({ x: this.x - hw + 34, y: this.y + hh - 76, w: 68, h: 38, style: 'table' });
+        }
+    }
+
+    isPlayerInside() {
+        if (!player) return false;
+        const margin = 12;
+        return (
+            player.x >= this.x - this.w / 2 - margin &&
+            player.x <= this.x + this.w / 2 + margin &&
+            player.y >= this.y - this.h / 2 - margin &&
+            player.y <= this.y + this.h / 2 + margin
+        );
+    }
+
+    update(dt) {
+        const targetAlpha = this.isPlayerInside() ? 0.14 : 1.0;
+        this.roofAlpha += (targetAlpha - this.roofAlpha) * Math.min(1, dt * 9);
+    }
+
+    drawBottom(ctx) {
+        const hw = this.w / 2;
+        const hh = this.h / 2;
+        ctx.save();
+
+        if (this.kind === 'house') {
+            ctx.fillStyle = '#925b2d';
+            ctx.fillRect(this.x - hw + 6, this.y - hh + 6, this.w - 12, this.h - 12);
+            ctx.strokeStyle = '#6f421d';
+            ctx.lineWidth = 1.5;
+            for (let py = this.y - hh + 24; py < this.y + hh - 10; py += 20) {
+                ctx.beginPath();
+                ctx.moveTo(this.x - hw + 8, py);
+                ctx.lineTo(this.x + hw - 8, py);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#991b1b';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(this.x - 42, this.y - 68, 110, 74, 6);
+            ctx.fill();
+            ctx.stroke();
+        } else {
+            const tile = 26;
+            const left = this.x - hw + 6;
+            const top = this.y - hh + 6;
+            const cols = Math.floor((this.w - 12) / tile);
+            const rows = Math.floor((this.h - 12) / tile);
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(left, top, this.w - 12, this.h - 12);
+            ctx.fillStyle = '#334155';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if ((r + c) % 2 === 0) {
+                        ctx.fillRect(left + c * tile, top + r * tile, tile, tile);
+                    }
+                }
+            }
+        }
+
+        // Doorway Welcome Mat
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        if (this.doorSide === 'east' || this.doorSide === 'west') {
+            const matX = this.doorSide === 'east' ? this.x + hw - 16 : this.x - hw - 10;
+            ctx.fillRect(matX, this.y - 34, 26, 68);
+            ctx.strokeRect(matX, this.y - 34, 26, 68);
+        } else {
+            const matY = this.doorSide === 'south' ? this.y + hh - 16 : this.y - hh - 10;
+            ctx.fillRect(this.x - 34, matY, 68, 26);
+            ctx.strokeRect(this.x - 34, matY, 68, 26);
+        }
+
+        ctx.restore();
+    }
+
+    drawMiddle(ctx) {
+        ctx.save();
+        for (const r of this.wallRects) {
+            if (r.style === 'outer') {
+                ctx.fillStyle = this.kind === 'house' ? '#cbd5e1' : '#e2e8f0';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.5;
+                ctx.fillRect(r.x, r.y, r.w, r.h);
+                ctx.strokeRect(r.x, r.y, r.w, r.h);
+            } else if (r.style === 'counter') {
+                ctx.fillStyle = this.kind === 'house' ? '#78350f' : '#dc2626';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(r.x, r.y, r.w, r.h, 4);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                ctx.fillRect(r.x + 3, r.y + 3, r.w - 6, 5);
+            } else {
+                ctx.fillStyle = '#b45309';
+                ctx.strokeStyle = '#451a03';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(r.x, r.y, r.w, r.h, 6);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+
+    drawTop(ctx) {
+        const img = this.kind === 'house' ? ASSETS.houseRoof : ASSETS.restaurantRoof;
+        if (!img) return;
+        ctx.save();
+        ctx.globalAlpha = this.roofAlpha;
+        ctx.drawImage(img, this.x - img.width / 2, this.y - img.height / 2);
+        ctx.restore();
+    }
+}
+
+class DebrisParticle {
+    constructor(x, y, material = 'wood', isBurst = false) {
+        this.x = x;
+        this.y = y;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (isBurst ? 110 : 65) + Math.random() * 120;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.life = 0.35 + Math.random() * 0.25;
+        this.maxLife = this.life;
+        this.size = (isBurst ? 4.5 : 3) + Math.random() * 3.5;
+        this.rot = Math.random() * Math.PI * 2;
+        this.rotSpeed = (Math.random() - 0.5) * 16;
+
+        const palette = {
+            wood:  ['#d97706', '#b45309', '#fde68a'],
+            brick: ['#94a3b8', '#64748b', '#cbd5e1'],
+            metal: ['#38bdf8', '#94a3b8', '#e2e8f0']
+        }[material] || ['#cbd5e1'];
+        this.color = palette[Math.floor(Math.random() * palette.length)];
+    }
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vx *= 0.90;
+        this.vy *= 0.90;
+        this.rot += this.rotSpeed * dt;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        const alpha = Math.max(0, this.life / this.maxLife);
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rot);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size * 0.7);
+        ctx.restore();
+    }
+}
+
+class ImpactShockwave {
+    constructor(x, y, color = '#38bdf8') {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.radius = 6;
+        this.life = 0.24;
+        this.maxLife = 0.24;
+    }
+    update(dt) {
+        this.radius += dt * 155;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        const alpha = Math.max(0, this.life / this.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 3 * alpha;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+class FloatingText {
+    constructor(x, y, text, color = '#ffffff') {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.color = color;
+        this.vy = -48;
+        this.life = 0.85;
+        this.maxLife = 0.85;
+    }
+    update(dt) {
+        this.y += this.vy * dt;
+        this.vy *= 0.96;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        const alpha = Math.max(0, Math.min(1, (this.life / this.maxLife) * 1.4));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeText(this.text, this.x, this.y);
+        ctx.fillStyle = this.color;
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.restore();
+    }
+}
+
+class GoldSparkle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 70 + Math.random() * 140;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.life = 0.45 + Math.random() * 0.35;
+        this.maxLife = this.life;
+        this.size = 2.5 + Math.random() * 3;
+    }
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vx *= 0.91;
+        this.vy *= 0.91;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        const alpha = Math.max(0, this.life / this.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#fef08a';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+class LootDrop {
+    constructor(x, y, launchAngle, item, launchSpeed = null) {
+        this.x = x;
+        this.y = y;
+        const spd = launchSpeed !== null ? launchSpeed : (150 + Math.random() * 55);
+        this.vx = Math.cos(launchAngle) * spd;
+        this.vy = Math.sin(launchAngle) * spd;
+        this.z = 8;
+        this.vz = launchSpeed !== null ? 130 : 190;
+        this.item = item;
+        this.collected = false;
+        this.bobOffset = Math.random() * Math.PI * 2;
+
+        const rarityColors = {
+            common:    { ring: '#cbd5e1', glow: 'rgba(148, 163, 184, 0.35)' },
+            rare:      { ring: '#38bdf8', glow: 'rgba(56, 189, 248, 0.4)' },
+            epic:      { ring: '#c084fc', glow: 'rgba(192, 132, 252, 0.45)' },
+            legendary: { ring: '#facc15', glow: 'rgba(250, 204, 21, 0.5)' }
+        };
+        this.colors = rarityColors[item.rarity] || rarityColors.common;
+    }
+
+    update(dt) {
+        if (this.z > 0 || this.vz > 0) {
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this.z += this.vz * dt;
+            this.vz -= 640 * dt;
+            if (this.z <= 0) {
+                this.z = 0;
+                this.vz = 0;
+                this.vx = 0;
+                this.vy = 0;
+            }
+        }
+    }
+
+    collect(playerObj) {
+        if (this.collected) return;
+        this.collected = true;
+        if (this.item.kind === 'ammo') {
+            let refilled = 0;
+            for (const slot of playerObj.hotbar) {
+                if (slot && slot.kind === 'weapon') {
+                    slot.ammo = WEAPONS[slot.id].magSize;
+                    refilled++;
+                }
+            }
+            renderHotbarUI();
+            topParticles.push(new FloatingText(this.x, this.y - 16, refilled > 0 ? 'All Weapons Reloaded!' : '+Ammo Pack', '#fde047'));
+        } else {
+            playerObj.pickupEquipment(this);
+        }
+    }
+
+    draw(ctx) {
+        const hoverY = Math.sin(performance.now() * 0.005 + this.bobOffset) * 2.5;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Compact Ground Shadow & Rarity Glow Ring (Reduced item footprint)
+        ctx.fillStyle = this.colors.glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 19, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = this.colors.ring;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Reduced Item Sprite Scale (Models untouched)
+        ctx.translate(0, -this.z + hoverY);
+        if (this.item.kind === 'weapon') {
+            const img = ASSETS[this.item.weaponId];
+            ctx.rotate(-0.35);
+            ctx.scale(0.44, 0.44);
+            ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        } else if (this.item.kind === 'ammo') {
+            ctx.fillStyle = '#4d7c0f';
+            ctx.strokeStyle = '#1a2e05';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-8, -6, 16, 12, 2.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-5, -2, 10, 2.5);
+        } else if (this.item.kind === 'medkit') {
+            const img = ASSETS.medkit;
+            ctx.scale(0.46, 0.46);
+            ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        } else {
+            const img = ASSETS.shieldPot;
+            ctx.scale(0.48, 0.48);
+            ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        }
+        ctx.restore();
+    }
+}
+
+class Projectile {
+    constructor(x, y, angle, damage, owner = 'local') {
+        this.x = x;
+        this.y = y;
+        this.angle = angle;
+        this.speed = 1800;
+        this.life = 1.0;
+        this.damage = damage;
+        this.owner = owner;
+    }
+    update(dt) {
+        this.x += Math.cos(this.angle) * this.speed * dt;
+        this.y += Math.sin(this.angle) * this.speed * dt;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = this.owner === 'local' ? 'rgba(255, 234, 167, 0.9)' : 'rgba(253, 164, 175, 0.9)';
+        ctx.fillRect(-15, -1, 30, 2);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(10, -1, 5, 2);
+        ctx.restore();
+    }
+}
+
+class MuzzleFlash {
+    constructor(x, y, angle, weaponId) {
+        this.x = x;
+        this.y = y;
+        this.angle = angle;
+        this.life = 0.065;
+        this.maxLife = 0.065;
+        this.scale = weaponId === 'shotgun' ? 1.25 : (weaponId === 'sniper' ? 1.35 : 0.85);
+        this.angleJitter = (Math.random() - 0.5) * 0.2;
+    }
+    update(dt) { this.life -= dt; }
+    draw(ctx) {
+        const alpha = Math.max(0, this.life / this.maxLife);
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle + this.angleJitter);
+        ctx.scale(this.scale, this.scale);
+        ctx.globalAlpha = alpha;
+
+        ctx.fillStyle = '#ff6b00';
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.lineTo(26, 0);
+        ctx.lineTo(0, 4);
+        ctx.moveTo(3, -2);
+        ctx.lineTo(8, -11);
+        ctx.lineTo(11, -2);
+        ctx.moveTo(3, 2);
+        ctx.lineTo(8, 11);
+        ctx.lineTo(11, 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff9c4';
+        ctx.beginPath();
+        ctx.moveTo(0, -2.2);
+        ctx.lineTo(16, 0);
+        ctx.lineTo(0, 2.2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
+
+class SmokePuff {
+    constructor(x, y, angle) {
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(angle) * (60 + Math.random() * 40);
+        this.vy = Math.sin(angle) * (60 + Math.random() * 40);
+        this.life = 0.25;
+        this.maxLife = 0.25;
+        this.radius = 3.5 + Math.random() * 2.5;
+    }
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vx *= 0.92;
+        this.vy *= 0.92;
+        this.radius += dt * 16;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, (this.life / this.maxLife) * 0.35);
+        ctx.fillStyle = '#dfe6e9';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+class DustPuff {
+    constructor(x, y, angle, speed) {
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.life = 0.32;
+        this.maxLife = 0.32;
+        this.radius = 4 + Math.random() * 3;
+    }
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vx *= 0.9;
+        this.vy *= 0.9;
+        this.radius += dt * 14;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, (this.life / this.maxLife) * 0.32);
+        ctx.fillStyle = '#d6d3c9';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+class Casing {
+    constructor(x, y, angle, isShell = false) {
+        this.x = x;
+        this.y = y;
+        this.isShell = isShell;
+        const ejectAngle = angle + Math.PI / 2 + (Math.random() * 0.4 - 0.2);
+        this.vx = Math.cos(ejectAngle) * (Math.random() * 140 + 90);
+        this.vy = Math.sin(ejectAngle) * (Math.random() * 140 + 90);
+        this.airTime = 0.34;
+        this.life = 3.5;
+        this.spin = Math.random() * Math.PI * 2;
+        this.spinSpeed = (Math.random() - 0.5) * 22;
+    }
+    update(dt) {
+        if (this.airTime > 0) {
+            this.airTime -= dt;
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this.vx *= 0.88;
+            this.vy *= 0.88;
+            this.spin += this.spinSpeed * dt;
+            this.spinSpeed *= 0.92;
+        } else {
+            this.vx = 0;
+            this.vy = 0;
+            this.spinSpeed = 0;
+        }
+        this.life -= dt;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.spin);
+        ctx.globalAlpha = Math.min(1, this.life * 2);
+        if (this.isShell) {
+            ctx.fillStyle = '#c0392b';
+            ctx.fillRect(-3.5, -1.5, 5, 3);
+            ctx.fillStyle = '#f1c40f';
+            ctx.fillRect(1.5, -1.5, 2, 3);
+        } else {
+            ctx.fillStyle = '#d4af37';
+            ctx.fillRect(-2.5, -1, 5, 2);
+        }
+        ctx.restore();
+    }
+}
+
+class SpentMag {
+    constructor(x, y, angle, weaponId) {
+        this.x = x;
+        this.y = y;
+        const dropAngle = angle + Math.PI / 2 + (Math.random() - 0.5) * 0.5;
+        this.vx = Math.cos(dropAngle) * 75;
+        this.vy = Math.sin(dropAngle) * 75;
+        this.airTime = 0.38;
+        this.spin = angle + Math.random();
+        this.spinSpeed = (Math.random() - 0.5) * 9;
+        this.life = 4.0;
+        this.color = weaponId === 'sniper' ? '#1e272e' : '#353b48';
+    }
+    update(dt) {
+        if (this.airTime > 0) {
+            this.airTime -= dt;
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this.vx *= 0.85;
+            this.vy *= 0.85;
+            this.spin += this.spinSpeed * dt;
+            this.spinSpeed *= 0.9;
+        } else {
+            this.vx = 0;
+            this.vy = 0;
+            this.spinSpeed = 0;
+        }
+        this.life -= dt;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.spin);
+        ctx.globalAlpha = Math.min(1, this.life);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-4, -2.5, 8, 5);
+        ctx.restore();
+    }
+}
+
+/**
+ * ==========================================
+ * 5. GAME ENGINE, MAP & TRYSTERO SYNC
+ * ==========================================
+ */
+let player;
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+}
+
+function initProps() {
+    props = [];
+    buildings = [];
+    meadowDecor = [];
+
+    // 1. LANDMARK STRUCTURES (Homestead House, Roadside Diner Restaurant & Northern Ranger Cabin)
+    const house = new Building('house', 1580, 1780, 'east');
+    const restaurant = new Building('restaurant', 2440, 1760, 'west');
+    const northCabin = new Building('house', 2000, 1180, 'south');
+    buildings.push(house, restaurant, northCabin);
+
+    // Randomized Interior Chest Spawns inside Homestead House
+    const houseChestNodes = [
+        { x: 1455, y: 1715, angle: 0 },
+        { x: 1455, y: 1855, angle: 0 },
+        { x: 1685, y: 1705, angle: 0 }
+    ];
+    let houseChestsSpawned = 0;
+    houseChestNodes.forEach((node, idx) => {
+        if (Math.random() < 0.68 || (idx === houseChestNodes.length - 1 && houseChestsSpawned === 0)) {
+            props.push(new Prop('chest', node.x, node.y, node.angle));
+            houseChestsSpawned++;
+        }
+    });
+
+    // Randomized Interior Chest Spawns inside Roadside Diner Restaurant
+    const dinerChestNodes = [
+        { x: 2595, y: 1675, angle: 0 },
+        { x: 2595, y: 1855, angle: 0 },
+        { x: 2305, y: 1765, angle: 0 }
+    ];
+    let dinerChestsSpawned = 0;
+    dinerChestNodes.forEach((node, idx) => {
+        if (Math.random() < 0.68 || (idx === dinerChestNodes.length - 1 && dinerChestsSpawned === 0)) {
+            props.push(new Prop('chest', node.x, node.y, node.angle));
+            dinerChestsSpawned++;
+        }
+    });
+
+    // Randomized Interior Chest Spawns inside Northern Ranger Cabin
+    const cabinChestNodes = [
+        { x: 1880, y: 1120, angle: 0 },
+        { x: 2115, y: 1245, angle: 0 }
+    ];
+    cabinChestNodes.forEach((node, idx) => {
+        if (Math.random() < 0.72 || idx === 0) {
+            props.push(new Prop('chest', node.x, node.y, node.angle));
+        }
+    });
+
+    // 2. SOUTHERN FORTIFIED OUTPOST
+    props.push(new Prop('wall', 1920, 2320, 0));
+    props.push(new Prop('wall', 2080, 2320, 0));
+    props.push(new Prop('wall', 1850, 2410, Math.PI / 2));
+    props.push(new Prop('wall', 2150, 2410, Math.PI / 2));
+    props.push(new Prop('metalCrate', 1930, 2440, 0));
+    props.push(new Prop('metalCrate', 2070, 2440, 0));
+    if (Math.random() < 0.8) props.push(new Prop('chest', 2000, 2445, 0));
+
+    // 3. WESTERN TIMBER MILL (1120, 2120)
+    props.push(new Prop('wall', 1050, 2040, 0));
+    props.push(new Prop('wall', 1190, 2040, 0));
+    props.push(new Prop('wall', 1050, 2210, 0));
+    props.push(new Prop('metalCrate', 1120, 2110, 0));
+    props.push(new Prop('chest', 1185, 2135, 0));
+
+    // 4. EASTERN STONE QUARRY (2860, 2150)
+    props.push(new Prop('rock', 2790, 2070, 0.4));
+    props.push(new Prop('rock', 2930, 2085, 1.3));
+    props.push(new Prop('rock', 2805, 2230, 2.0));
+    props.push(new Prop('rock', 2945, 2225, 0.7));
+    props.push(new Prop('metalCrate', 2875, 2150, 0));
+    props.push(new Prop('chest', 2870, 2215, 0));
+
+    // 5. NON-OVERLAPPING FOREST GROVES (Wood)
+    const fixedTrees = [
+        [1240, 1460], [1390, 1380], [1680, 1410], [1820, 1430], [2180, 1430], [2360, 1390], [2690, 1450],
+        [1220, 1740], [1230, 2000], [1360, 2280], [1580, 2140], [1760, 2180],
+        [2260, 2160], [2480, 2140], [2740, 1750], [2760, 1960], [2680, 2340],
+        [1420, 2560], [1690, 2640], [2320, 2620], [2610, 2550],
+        [1520, 1080], [1740, 990], [2260, 1010], [2490, 1110],
+        [940, 1820], [920, 2320], [3060, 1840], [3080, 2380], [2000, 2820]
+    ];
+    for (const [tx, ty] of fixedTrees) {
+        props.push(new Prop('tree', tx, ty, 0));
+    }
+
+    // 6. GRANITE ROCK CLUSTERS (Brick)
+    const fixedRocks = [
+        [1820, 1620, 0.3], [2190, 1610, 1.1], [1510, 1520, 2.2], [2540, 1510, 0.8],
+        [1730, 1980, 1.7], [2270, 1990, 0.5], [1490, 2360, 2.6], [2520, 2370, 1.4],
+        [1840, 2610, 0.9], [2180, 2600, 2.1], [1690, 1230, 1.2], [2310, 1240, 2.4]
+    ];
+    for (const [rx, ry, ra] of fixedRocks) {
+        props.push(new Prop('rock', rx, ry, ra));
+    }
+
+    // 7. SUPPLY DEPOT METAL CRATES (Metal)
+    const fixedCrates = [
+        [1820, 1860, 0], [2180, 1860, 0], [1370, 1940, 0], [2660, 1940, 0],
+        [1780, 2490, 0], [2220, 2490, 0], [1860, 1340, 0], [2140, 1340, 0]
+    ];
+    for (const [cx, cy, ca] of fixedCrates) {
+        props.push(new Prop('metalCrate', cx, cy, ca));
+    }
+
+    // 8. DETERMINISTIC MEADOW WILDFLOWERS, GRASS TUFTS & PEBBLES
+    for (let i = 0; i < 240; i++) {
+        const ang = i * 2.399963; // Golden-angle spiral distribution
+        const rad = 140 + ((i * 73) % 1840);
+        const mx = ISLAND.centerX + Math.cos(ang) * rad;
+        const my = ISLAND.centerY + Math.sin(ang) * rad;
+        const kind = i % 3 === 0 ? 'flower' : (i % 3 === 1 ? 'tuft' : 'pebble');
+        const flowerColor = i % 6 === 0 ? '#fef08a' : (i % 9 === 0 ? '#fda4af' : '#e0f2fe');
+        meadowDecor.push({ x: mx, y: my, kind, color: flowerColor, rot: (i % 7) * 0.9 });
+    }
+}
+
+function renderHotbarUI() {
+    if (!uiHotbarContainer || !player) return;
+    uiHotbarContainer.innerHTML = '';
+
+    player.hotbar.forEach((item, idx) => {
+        const isActive = player.activeSlot === idx;
+        const isSwapTarget = selectedSwapSlot === idx;
+        const rarity = item ? (RARITY_STYLES[item.rarity] || RARITY_STYLES.common) : null;
+
+        const slotEl = document.createElement('button');
+        slotEl.type = 'button';
+        slotEl.className = `relative w-16 h-16 rounded-xl flex flex-col items-center justify-center transition-all duration-100 select-none ${
+            isActive ? 'scale-105 ring-2 ring-amber-200 shadow-lg' : 'opacity-90 hover:opacity-100'
+        } ${isSwapTarget ? 'ring-2 ring-amber-400 animate-pulse' : ''}`;
+
+        slotEl.style.background = item ? rarity.bg : 'rgba(20, 27, 20, 0.72)';
+        slotEl.style.border = `2px solid ${isActive ? '#fef08a' : (item ? rarity.border : 'rgba(217, 179, 108, 0.25)')}`;
+
+        const keyBadge = document.createElement('span');
+        keyBadge.className = 'absolute top-1 left-1.5 text-[10px] font-mono font-bold text-amber-100/90';
+        keyBadge.textContent = `${idx + 1}`;
+        slotEl.appendChild(keyBadge);
+
+        if (item) {
+            const imgKey = item.kind === 'pickaxe' ? 'pickaxe' : (item.kind === 'weapon' ? item.id : (item.subType === 'medkit' ? 'medkit' : 'shieldPot'));
+            const icon = document.createElement('img');
+            icon.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SVGS[imgKey])}`;
+            icon.className = 'w-10 h-7 object-contain pointer-events-none';
+            slotEl.appendChild(icon);
+
+            const subLabel = document.createElement('span');
+            subLabel.className = 'text-[9px] font-mono font-bold tracking-tight truncate max-w-[56px]';
+            subLabel.style.color = rarity.text;
+            if (item.kind === 'weapon') {
+                subLabel.textContent = `${item.ammo}`;
+            } else if (item.kind === 'consumable') {
+                subLabel.textContent = `x${item.count}`;
+            } else {
+                subLabel.textContent = 'PICKAXE';
+            }
+            slotEl.appendChild(subLabel);
+        } else {
+            const emptyDot = document.createElement('span');
+            emptyDot.className = 'text-[10px] font-mono text-amber-200/35';
+            emptyDot.textContent = 'EMPTY';
+            slotEl.appendChild(emptyDot);
+        }
+
+        slotEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (e.shiftKey && idx > 0) {
+                if (selectedSwapSlot === null) {
+                    selectedSwapSlot = idx;
+                    renderHotbarUI();
+                } else {
+                    player.swapSlots(selectedSwapSlot, idx);
+                    selectedSwapSlot = null;
+                }
+                return;
+            }
+            selectedSwapSlot = null;
+            if (item) player.selectSlot(idx);
+        });
+
+        slotEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (idx === 0) return;
+            if (selectedSwapSlot === null) {
+                selectedSwapSlot = idx;
+                renderHotbarUI();
+            } else {
+                player.swapSlots(selectedSwapSlot, idx);
+                selectedSwapSlot = null;
+            }
+        });
+
+        uiHotbarContainer.appendChild(slotEl);
+    });
+}
+
+function setupMenuListeners() {
+    const btnDeploy = document.getElementById('btn-deploy-game');
+    const btnJoinRoom = document.getElementById('btn-join-room');
+    const btnRandomRoom = document.getElementById('btn-random-room');
+    const btnCopyRoom = document.getElementById('btn-copy-room');
+    const inputName = document.getElementById('input-player-name');
+    const inputRoom = document.getElementById('input-room-code');
+    const btnToggleKeys = document.getElementById('btn-toggle-keys');
+    const btnOpenMenu = document.getElementById('btn-open-menu');
+    const keysDrawer = document.getElementById('hud-keys-drawer');
+
+    btnDeploy.addEventListener('click', () => {
+        if (window.Multiplayer) {
+            window.Multiplayer.connect(inputRoom.value, inputName.value);
+        }
+        gameStarted = true;
+        mainMenuOverlay.classList.add('hidden');
+        uiLayer.classList.remove('hidden');
+        canvas.classList.add('in-game');
+    });
+
+    btnJoinRoom.addEventListener('click', () => {
+        if (window.Multiplayer) {
+            window.Multiplayer.connect(inputRoom.value, inputName.value);
+        }
+    });
+
+    btnRandomRoom.addEventListener('click', () => {
+        const words = ['GROVE', 'TIMBER', 'RIDGE', 'VALE', 'CREEK'];
+        const code = `${words[Math.floor(Math.random() * words.length)]}-${10 + Math.floor(Math.random() * 89)}`;
+        inputRoom.value = code;
+        if (window.Multiplayer) {
+            window.Multiplayer.connect(code, inputName.value);
+        }
+    });
+
+    btnCopyRoom.addEventListener('click', () => {
+        const tempInput = document.createElement('input');
+        tempInput.value = inputRoom.value.trim().toUpperCase();
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        const origText = btnCopyRoom.textContent;
+        btnCopyRoom.textContent = 'Copied!';
+        setTimeout(() => { btnCopyRoom.textContent = origText; }, 1200);
+    });
+
+    btnToggleKeys.addEventListener('click', () => {
+        keysDrawer.classList.toggle('hidden');
+    });
+
+    btnOpenMenu.addEventListener('click', () => {
+        openMainMenu();
+    });
+}
+
+function openMainMenu() {
+    gameStarted = false;
+    mouse.down = false;
+    mainMenuOverlay.classList.remove('hidden');
+    uiLayer.classList.add('hidden');
+    canvas.classList.remove('in-game');
+}
+
+// Handle incoming Trystero multiplayer gameplay events (gunshots & built walls)
+window.onRemoteGameEvent = (ev, peerId, peerObj) => {
+    if (!ev) return;
+    if (ev.type === 'shoot') {
+        topParticles.push(new MuzzleFlash(ev.x, ev.y, ev.angles?.[0] || 0, ev.weaponId || 'ar'));
+        topParticles.push(new SmokePuff(ev.x, ev.y, ev.angles?.[0] || 0));
+        (ev.angles || []).forEach(ang => {
+            projectiles.push(new Projectile(ev.x, ev.y, ang, ev.damage || 20, peerId));
+        });
+    } else if (ev.type === 'build' && player) {
+        player.buildWall({ x: ev.x, y: ev.y, angle: ev.angle });
+    }
+};
+
+function initGame() {
+    resize();
+    window.addEventListener('resize', resize);
+    
+    player = new Player();
+    initProps();
+    renderHotbarUI();
+    setupMenuListeners();
+    
+    // Input Listeners
+    window.addEventListener('keydown', e => {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+        const k = e.key.toLowerCase();
+        if (keys.hasOwnProperty(k)) keys[k] = true;
+        if (k === 'h' && gameStarted) {
+            document.getElementById('hud-keys-drawer').classList.toggle('hidden');
+        }
+        if (k === 'm' && gameStarted) {
+            openMainMenu();
+        }
+        if (k === 'i' && gameStarted && !inspectorMode) {
+            inspectorMode = true;
+        }
+    });
+    window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (keys.hasOwnProperty(k)) keys[k] = false;
+        if (k === 'i') inspectorMode = false;
+    });
+    window.addEventListener('wheel', e => {
+        if (!gameStarted || inspectorMode || !player) return;
+        const dir = e.deltaY > 0 ? 1 : -1;
+        for (let step = 1; step <= 5; step++) {
+            const candidate = (player.activeSlot + dir * step + 5) % 5;
+            if (player.hotbar[candidate]) {
+                player.selectSlot(candidate);
+                break;
+            }
+        }
+    });
+    window.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+    window.addEventListener('mousedown', e => {
+        if (!gameStarted || e.target !== canvas) return;
+        if (e.button === 0) {
+            mouse.down = true;
+            mouse.justPressed = true;
+        } else if (e.button === 2 && !inspectorMode) {
+            player.buildWall();
+        }
+    });
+    window.addEventListener('contextmenu', e => e.preventDefault());
+    window.addEventListener('mouseup', e => {
+        if (e.button === 0) mouse.down = false;
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+function gameLoop(timestamp) {
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+    lastTime = timestamp;
+
+    if (!inspectorMode) {
+        update(dt);
+        draw();
+    } else {
+        drawInspector();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+function updateStorm(dt) {
+    if (STORM.state === 'grace') {
+        STORM.graceTimer = Math.max(0, STORM.graceTimer - dt);
+        const mins = Math.floor(STORM.graceTimer / 60);
+        const secs = Math.ceil(STORM.graceTimer % 60);
+        const dispMins = secs === 60 ? mins + 1 : mins;
+        const dispSecs = secs === 60 ? 0 : secs;
+        uiStormStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#4ade80]';
+        uiStormStatusLabel.textContent = `PHASE ${STORM.phase} • GRACE PERIOD`;
+        uiStormClockText.textContent = `${String(dispMins).padStart(2, '0')}:${String(dispSecs).padStart(2, '0')}`;
+
+        if (STORM.graceTimer <= 0) {
+            STORM.state = 'shrinking';
+        }
+    } else if (STORM.state === 'shrinking') {
+        uiStormStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse shadow-[0_0_8px_#c084fc]';
+        uiStormStatusLabel.textContent = `PHASE ${STORM.phase} • STORM CLOSING`;
+        const remDist = Math.max(0, STORM.radius - STORM.targetRadius);
+        const remSecs = Math.ceil(remDist / STORM.shrinkSpeed);
+        const mins = Math.floor(remSecs / 60);
+        const secs = remSecs % 60;
+        uiStormClockText.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        // Shrink radius smoothly at reduced storm speed
+        const prevDiff = Math.max(1, STORM.radius - STORM.targetRadius);
+        STORM.radius = Math.max(STORM.targetRadius, STORM.radius - STORM.shrinkSpeed * dt);
+        const stepRatio = Math.min(1, (STORM.shrinkSpeed * dt) / prevDiff);
+        STORM.centerX += (STORM.targetCenterX - STORM.centerX) * stepRatio;
+        STORM.centerY += (STORM.targetCenterY - STORM.centerY) * stepRatio;
+
+        // Reached Safe Zone -> Restart the 2-Minute Grace Period for the next zone!
+        if (STORM.radius <= STORM.targetRadius + 0.5) {
+            STORM.radius = STORM.targetRadius;
+            STORM.centerX = STORM.targetCenterX;
+            STORM.centerY = STORM.targetCenterY;
+
+            if (STORM.phase < STORM.maxPhases) {
+                STORM.phase++;
+                STORM.state = 'grace';
+                STORM.graceTimer = STORM.graceDuration; // Full 2:00 (120s) grace period reset!
+
+                const nextRadius = Math.max(240, Math.round(STORM.radius * 0.64));
+                const maxShift = Math.max(0, STORM.radius - nextRadius - 40);
+                const shiftAngle = Math.random() * Math.PI * 2;
+                const shiftDist = Math.random() * maxShift;
+                STORM.targetRadius = nextRadius;
+                STORM.targetCenterX = STORM.centerX + Math.cos(shiftAngle) * shiftDist;
+                STORM.targetCenterY = STORM.centerY + Math.sin(shiftAngle) * shiftDist;
+
+                topParticles.push(new FloatingText(player.x, player.y - 34, `Safe Zone Reached! Phase ${STORM.phase} Grace (2:00)`, '#fde047'));
+            } else {
+                STORM.state = 'final';
+                uiStormStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                uiStormStatusLabel.textContent = 'FINAL SAFE ZONE';
+                uiStormClockText.textContent = 'HOLD';
+            }
+        }
+    }
+
+    // Direct HP Storm Damage (Ignores Shield!)
+    if (gameStarted) {
+        const distFromCenter = Math.hypot(player.x - STORM.centerX, player.y - STORM.centerY);
+        if (distFromCenter > STORM.radius) {
+            STORM.damageTimer += dt;
+            if (STORM.damageTimer >= 1.0) {
+                STORM.damageTimer = 0;
+                const stormDmg = STORM.phase * 2;
+                player.hp = Math.max(0, player.hp - stormDmg);
+                topParticles.push(new FloatingText(player.x, player.y - 26, `-${stormDmg} HP (Storm)`, '#c084fc'));
+                if (player.hp <= 0) {
+                    player.hp = 100;
+                    player.x = STORM.centerX;
+                    player.y = STORM.centerY;
+                    topParticles.push(new FloatingText(player.x, player.y - 30, 'Respawned in Safe Zone!', '#4ade80'));
+                }
+            }
+        } else {
+            STORM.damageTimer = 0;
+        }
+    }
+}
+
+function updateNearestLandmarkHUD() {
+    let nearest = LANDMARKS[0];
+    let bestD = Infinity;
+    for (const lm of LANDMARKS) {
+        const d = Math.hypot(player.x - lm.x, player.y - lm.y);
+        if (d < bestD) {
+            bestD = d;
+            nearest = lm;
+        }
+    }
+    const peerCount = window.Multiplayer ? window.Multiplayer.getPeers().size : 0;
+    const zoneLabel = bestD < 360 ? nearest.name : 'Wildwood Meadow';
+    uiLandmarkLabel.textContent = `${zoneLabel} • ${1 + peerCount} Alive`;
+}
+
+function update(dt) {
+    if (gameStarted) {
+        player.update(dt);
+        updateStorm(dt);
+        updateNearestLandmarkHUD();
+
+        // Broadcast local state to Trystero peers at 20Hz
+        netSyncTimer += dt;
+        if (netSyncTimer >= 0.05 && window.Multiplayer) {
+            netSyncTimer = 0;
+            window.Multiplayer.sendState({
+                x: Math.round(player.x * 10) / 10,
+                y: Math.round(player.y * 10) / 10,
+                angle: Math.round(player.angle * 1000) / 1000,
+                weaponId: player.weapon.id,
+                hp: Math.round(player.hp),
+                shield: Math.round(player.shield),
+                isSliding: player.isSliding,
+                isSwinging: player.isSwinging,
+                swingDir: player.swingDir
+            });
+        }
+    } else {
+        // Gentle scenic island pan while in Main Menu
+        const t = performance.now() * 0.00025;
+        player.x = 2000 + Math.cos(t) * 320;
+        player.y = 1860 + Math.sin(t) * 240;
+    }
+
+    // Smoothly interpolate Trystero remote peers
+    if (window.Multiplayer) {
+        window.Multiplayer.getPeers().forEach(peer => {
+            const dx = (peer.targetX ?? peer.x) - peer.x;
+            const dy = (peer.targetY ?? peer.y) - peer.y;
+            peer.x += dx * Math.min(1, dt * 14);
+            peer.y += dy * Math.min(1, dt * 14);
+            const moved = Math.hypot(dx, dy);
+            if (moved > 0.4) peer.walkTime = (peer.walkTime || 0) + dt * 12;
+        });
+    }
+
+    // Update Buildings & resolve Wall AABB Collisions
+    for (const b of buildings) {
+        b.update(dt);
+        for (const r of b.wallRects) {
+            const closestX = Math.max(r.x, Math.min(player.x, r.x + r.w));
+            const closestY = Math.max(r.y, Math.min(player.y, r.y + r.h));
+            const dx = player.x - closestX;
+            const dy = player.y - closestY;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < player.radius * player.radius) {
+                const dist = Math.sqrt(distSq) || 0.001;
+                const overlap = player.radius - dist;
+                player.x += (dx / dist) * overlap;
+                player.y += (dy / dist) * overlap;
+            }
+        }
+    }
+
+    // Soft circle collision between Player and Props
+    for (const prop of props) {
+        if (prop.hp <= 0) continue;
+        const dx = player.x - prop.x;
+        const dy = player.y - prop.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = player.radius + prop.collideRadius;
+        if (dist > 0 && dist < minDist) {
+            const overlap = minDist - dist;
+            player.x += (dx / dist) * overlap;
+            player.y += (dy / dist) * overlap;
+        }
+    }
+
+    props.forEach(p => p.update(dt));
+    props = props.filter(p => p.hp > 0);
+
+    for (const loot of lootDrops) {
+        loot.update(dt);
+        if (gameStarted && !loot.collected && loot.z === 0 && loot.item.kind === 'ammo') {
+            if (Math.hypot(loot.x - player.x, loot.y - player.y) < 36) {
+                loot.collect(player);
+            }
+        }
+    }
+    lootDrops = lootDrops.filter(l => !l.collected);
+    
+    groundParticles.forEach(p => p.update(dt));
+    groundParticles = groundParticles.filter(p => p.life > 0);
+
+    topParticles.forEach(p => p.update(dt));
+    topParticles = topParticles.filter(p => p.life > 0);
+    
+    // Update Projectiles & check impacts against buildings, props & players
+    for (const b of projectiles) {
+        b.update(dt);
+        if (b.life <= 0) continue;
+
+        // Check hit on local player from remote peer bullets
+        if (b.owner !== 'local' && gameStarted) {
+            if (Math.hypot(b.x - player.x, b.y - player.y) < player.radius) {
+                player.takeDamage(Math.round(b.damage * 0.65), 'Rival');
+                topParticles.push(new ImpactShockwave(b.x, b.y, '#f43f5e'));
+                b.life = 0;
+                continue;
+            }
+        }
+
+        // Check hit on remote Trystero peers from local bullets
+        if (b.owner === 'local' && window.Multiplayer) {
+            let hitPeer = false;
+            window.Multiplayer.getPeers().forEach(peer => {
+                if (!hitPeer && Math.hypot(b.x - peer.x, b.y - peer.y) < 24) {
+                    hitPeer = true;
+                    b.life = 0;
+                    topParticles.push(new ImpactShockwave(b.x, b.y, '#38bdf8'));
+                    topParticles.push(new FloatingText(peer.x, peer.y - 24, `-${b.damage}`, '#fde047'));
+                }
+            });
+            if (hitPeer) continue;
+        }
+
+        for (const bld of buildings) {
+            for (const r of bld.wallRects) {
+                if (b.x >= r.x && b.x <= r.x + r.w && b.y >= r.y && b.y <= r.y + r.h) {
+                    b.life = 0;
+                    topParticles.push(new ImpactShockwave(b.x, b.y, '#fde047'));
+                    for (let i = 0; i < 4; i++) {
+                        topParticles.push(new DebrisParticle(b.x, b.y, 'brick', false));
+                    }
+                    break;
+                }
+            }
+            if (b.life <= 0) break;
+        }
+        if (b.life <= 0) continue;
+
+        for (const prop of props) {
+            if (!prop.destructible || prop.hp <= 0) continue;
+            if (Math.hypot(b.x - prop.x, b.y - prop.y) < prop.hitRadius) {
+                prop.takeDamage(b.damage * 0.6, b.x, b.y);
+                topParticles.push(new ImpactShockwave(b.x, b.y, '#facc15'));
+                b.life = 0;
+                break;
+            }
+        }
+    }
+    projectiles = projectiles.filter(p => p.life > 0);
+
+    camera.targetX = player.x - width / 2;
+    camera.targetY = player.y - height / 2;
+    camera.x += (camera.targetX - camera.x) * 10 * dt;
+    camera.y += (camera.targetY - camera.y) * 10 * dt;
+    
+    if (screenShake > 0.5) {
+        camera.x += (Math.random() - 0.5) * screenShake;
+        camera.y += (Math.random() - 0.5) * screenShake;
+        screenShake *= 0.9;
+    }
+}
+
+function drawRemotePeers(ctx) {
+    if (!window.Multiplayer) return;
+    window.Multiplayer.getPeers().forEach(peer => {
+        ctx.save();
+        ctx.translate(peer.x, peer.y);
+
+        // Tactical Boots & Body
+        ctx.save();
+        ctx.rotate(peer.angle || 0);
+        const stride = Math.sin(peer.walkTime || 0) * 6;
+        const bootImg = ASSETS.boot;
+        ctx.drawImage(bootImg, 2 + stride - bootImg.width / 2, -8 - bootImg.height / 2);
+        ctx.drawImage(bootImg, 2 - stride - bootImg.width / 2, 8 - bootImg.height / 2);
+
+        ctx.drawImage(ASSETS.playerBody, -32, -32);
+
+        // Equipped Weapon/Pickaxe at proportional scale
+        const wKey = peer.weaponId && ASSETS[peer.weaponId] ? peer.weaponId : 'ar';
+        const wImg = ASSETS[wKey];
+        const sc = wKey === 'pickaxe' ? 0.76 : 0.65;
+        ctx.save();
+        ctx.translate(11, 8.5);
+        ctx.scale(sc, sc);
+        ctx.drawImage(wImg, -16, -wImg.height / 2);
+        ctx.restore();
+
+        ctx.drawImage(ASSETS.playerHead, -32, -32);
+        ctx.restore();
+
+        // Overhead Callsign & Health Bar
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeText(peer.name || 'Ranger', 0, -34);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(peer.name || 'Ranger', 0, -34);
+
+        const hpPct = Math.max(0, Math.min(1, (peer.hp ?? 100) / 100));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(-20, -28, 40, 5);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(-20, -28, 40 * hpPct, 5);
+
+        ctx.restore();
+    });
+}
+
+function drawIslandTerrain(ctx) {
+    // Ocean Water Background
+    ctx.fillStyle = '#1d5b79';
+    ctx.fillRect(camera.x - 100, camera.y - 100, width + 200, height + 200);
+
+    // Sandy Shoreline Ring
+    ctx.fillStyle = '#e7c98c';
+    ctx.beginPath();
+    ctx.arc(ISLAND.centerX, ISLAND.centerY, ISLAND.beachRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lush Meadow Island Base
+    ctx.fillStyle = '#6a8947';
+    ctx.beginPath();
+    ctx.arc(ISLAND.centerX, ISLAND.centerY, ISLAND.grassRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle Organic Lawn Grid Lines inside Island
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ISLAND.centerX, ISLAND.centerY, ISLAND.grassRadius, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.strokeStyle = 'rgba(15, 35, 10, 0.06)';
+    ctx.lineWidth = 2;
+    const step = 100;
+    const startX = Math.floor(camera.x / step) * step;
+    const startY = Math.floor(camera.y / step) * step;
+    for (let gx = startX; gx < camera.x + width + step; gx += step) {
+        ctx.beginPath();
+        ctx.moveTo(gx, camera.y);
+        ctx.lineTo(gx, camera.y + height);
+        ctx.stroke();
+    }
+    for (let gy = startY; gy < camera.y + height + step; gy += step) {
+        ctx.beginPath();
+        ctx.moveTo(camera.x, gy);
+        ctx.lineTo(camera.x + width, gy);
+        ctx.stroke();
+    }
+
+    // Handcrafted Meadow Flowers, Grass Tufts & Pebbles
+    for (const d of meadowDecor) {
+        if (Math.abs(d.x - player.x) > width * 0.7 || Math.abs(d.y - player.y) > height * 0.7) continue;
+        if (d.kind === 'flower') {
+            ctx.fillStyle = d.color;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (d.kind === 'tuft') {
+            ctx.strokeStyle = '#4d6b2e';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(d.x - 4, d.y + 2);
+            ctx.lineTo(d.x - 6, d.y - 3);
+            ctx.moveTo(d.x, d.y + 2);
+            ctx.lineTo(d.x, d.y - 4);
+            ctx.moveTo(d.x + 4, d.y + 2);
+            ctx.lineTo(d.x + 6, d.y - 3);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = 'rgba(100, 116, 139, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(d.x, d.y, 4, 2.5, d.rot, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+}
+
+function drawDirtRoads(ctx) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(138, 98, 56, 0.52)';
+    ctx.lineWidth = 54;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    // West Timber Mill -> Homestead House -> Central Crossroads -> Roadside Diner -> East Quarry
+    ctx.moveTo(1180, 2110);
+    ctx.lineTo(1580, 1780);
+    ctx.lineTo(2440, 1760);
+    ctx.lineTo(2840, 2140);
+    // North Ranger Cabin -> Central Crossroads -> South Outpost
+    ctx.moveTo(2000, 1320);
+    ctx.lineTo(2000, 2300);
+    ctx.stroke();
+
+    // Central Cobblestone Crossroads Plaza
+    ctx.fillStyle = '#78716c';
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(2000, 1775, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(2000, 1775, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+}
+
+function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+
+    // ============================================================
+    // MAP LAYER 1: BOTTOM LAYER (Island Terrain, Roads, Floors, Casings & Loot)
+    // ============================================================
+    drawIslandTerrain(ctx);
+    drawDirtRoads(ctx);
+    buildings.forEach(b => b.drawBottom(ctx));
+    groundParticles.forEach(p => p.draw(ctx));
+    lootDrops.forEach(l => l.draw(ctx));
+
+    // ============================================================
+    // MAP LAYER 2: MIDDLE LAYER (Walls, Furniture, Props, Chests, Players & VFX)
+    // ============================================================
+    buildings.forEach(b => b.drawMiddle(ctx));
+    props.sort((a, b) => a.y - b.y).forEach(p => p.draw(ctx));
+    drawRemotePeers(ctx);
+    if (gameStarted) {
+        player.draw(ctx);
+    }
+    projectiles.forEach(p => p.draw(ctx));
+    topParticles.forEach(p => p.draw(ctx));
+
+    // ============================================================
+    // MAP LAYER 3: TOP LAYER (Tree Canopies & Building Roofs)
+    // ============================================================
+    props.forEach(p => p.drawTop(ctx));
+    buildings.forEach(b => b.drawTop(ctx));
+
+    if (gameStarted && buildPreviewMode) {
+        drawBuildPreview(ctx);
+    }
+
+    drawStormWorld(ctx);
+
+    if (gameStarted) {
+        drawInteractionPrompts(ctx);
+    }
+
+    ctx.restore();
+
+    if (gameStarted) {
+        if (Math.hypot(player.x - STORM.centerX, player.y - STORM.centerY) > STORM.radius) {
+            const vig = ctx.createRadialGradient(width / 2, height / 2, height * 0.25, width / 2, height / 2, width * 0.7);
+            vig.addColorStop(0, 'rgba(147, 51, 234, 0)');
+            vig.addColorStop(1, 'rgba(107, 33, 168, 0.45)');
+            ctx.fillStyle = vig;
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        drawMinimap(ctx);
+        drawCrosshair(ctx);
+    }
+}
+
+function drawBuildPreview(ctx) {
+    const pos = player.getBuildPlacement();
+    const canAfford = player.materials.wood >= 10;
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(pos.angle);
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = canAfford ? 'rgba(56, 189, 248, 0.35)' : 'rgba(244, 63, 94, 0.35)';
+    ctx.strokeStyle = canAfford ? '#38bdf8' : '#f43f5e';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-64, -16, 128, 32, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawStormWorld(ctx) {
+    ctx.save();
+    // Tint everything outside STORM.radius rich translucent Storm Purple
+    ctx.fillStyle = 'rgba(109, 40, 217, 0.36)';
+    ctx.beginPath();
+    ctx.rect(-3000, -3000, 10000, 10000);
+    ctx.arc(STORM.centerX, STORM.centerY, STORM.radius, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+
+    // Next Safe Zone White Dashed Ring (visible during 2:00 grace period & closing!)
+    if (STORM.state !== 'final') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([16, 12]);
+        ctx.beginPath();
+        ctx.arc(STORM.targetCenterX, STORM.targetCenterY, STORM.targetRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // Glowing Storm Wall Boundary
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(STORM.centerX, STORM.centerY, STORM.radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(216, 180, 254, 0.92)';
+    ctx.lineWidth = 6;
+    ctx.setLineDash([28, 14]);
+    ctx.lineDashOffset = -performance.now() * 0.04;
+    ctx.beginPath();
+    ctx.arc(STORM.centerX, STORM.centerY, STORM.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawMinimap(ctx) {
+    const mapSize = 158;
+    const margin = 20;
+    const cx = width - margin - mapSize / 2;
+    const cy = height - margin - mapSize / 2;
+    const r = mapSize / 2;
+    const worldSpan = 4500;
+    const scale = mapSize / worldSpan;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#1d5b79';
+    ctx.fill();
+    ctx.clip();
+
+    // Island Beach & Grass on Minimap
+    ctx.fillStyle = '#e7c98c';
+    ctx.beginPath();
+    ctx.arc(cx, cy, ISLAND.beachRadius * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#4d6f36';
+    ctx.beginPath();
+    ctx.arc(cx, cy, ISLAND.grassRadius * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Buildings on Minimap
+    for (const b of buildings) {
+        const bx = cx + (b.x - ISLAND.centerX) * scale;
+        const by = cy + (b.y - ISLAND.centerY) * scale;
+        const bw = b.w * scale;
+        const bh = b.h * scale;
+        ctx.fillStyle = b.kind === 'house' ? '#c2410c' : '#64748b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.fillRect(bx - bw / 2, by - bh / 2, bw, bh);
+        ctx.strokeRect(bx - bw / 2, by - bh / 2, bw, bh);
+    }
+
+    // Props & Chests
+    for (const p of props) {
+        const mx = cx + (p.x - ISLAND.centerX) * scale;
+        const my = cy + (p.y - ISLAND.centerY) * scale;
+        if (p.type === 'chest' && !p.isOpen) {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(mx, my, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (p.type === 'wall') {
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(mx - 2, my - 1, 4, 2);
+        } else if (p.type === 'tree') {
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(mx, my, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (p.type === 'rock' || p.type === 'metalCrate') {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+        }
+    }
+
+    // Purple Storm Outside Safe Zone
+    const stormMx = cx + (STORM.centerX - ISLAND.centerX) * scale;
+    const stormMy = cy + (STORM.centerY - ISLAND.centerY) * scale;
+    ctx.fillStyle = 'rgba(109, 40, 217, 0.44)';
+    ctx.beginPath();
+    ctx.rect(cx - r, cy - r, mapSize, mapSize);
+    ctx.arc(stormMx, stormMy, STORM.radius * scale, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+
+    // Current Storm Ring
+    ctx.strokeStyle = '#d8b4fe';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(stormMx, stormMy, STORM.radius * scale, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Target Safe Zone Ring
+    if (STORM.state !== 'final') {
+        const targetMx = cx + (STORM.targetCenterX - ISLAND.centerX) * scale;
+        const targetMy = cy + (STORM.targetCenterY - ISLAND.centerY) * scale;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(targetMx, targetMy, STORM.targetRadius * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // Remote Multiplayer Peers on Minimap
+    if (window.Multiplayer) {
+        window.Multiplayer.getPeers().forEach(peer => {
+            const rx = cx + (peer.x - ISLAND.centerX) * scale;
+            const ry = cy + (peer.y - ISLAND.centerY) * scale;
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    // Local Player Directional Arrow
+    const px = cx + (player.x - ISLAND.centerX) * scale;
+    const py = cy + (player.y - ISLAND.centerY) * scale;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(player.angle);
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(-4, -4);
+    ctx.lineTo(-2, 0);
+    ctx.lineTo(-4, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+
+    // Warm Brass Outer Minimap Frame
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217, 179, 108, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawInteractionPrompts(ctx) {
+    let promptTarget = null;
+    let promptText = '';
+    let promptColor = '#fde047';
+
+    for (const prop of props) {
+        if (prop.type === 'chest' && !prop.isOpen && !prop.isOpening) {
+            if (Math.hypot(prop.x - player.x, prop.y - player.y) < 96) {
+                promptTarget = prop;
+                promptText = '[E] Open Chest';
+                promptColor = '#fde047';
+                break;
+            }
+        }
+    }
+
+    if (!promptTarget) {
+        for (const loot of lootDrops) {
+            if (!loot.collected && loot.z === 0 && loot.item.kind !== 'ammo' && Math.hypot(loot.x - player.x, loot.y - player.y) < 84) {
+                promptTarget = loot;
+                const isFull = player.hotbar.slice(1).every(s => s !== null);
+                promptText = isFull ? `[E] Swap ${loot.item.label}` : `[E] ${loot.item.label}`;
+                promptColor = loot.colors.ring;
+                break;
+            }
+        }
+    }
+
+    if (promptTarget) {
+        ctx.save();
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        const textW = ctx.measureText(promptText).width + 18;
+        const px = promptTarget.x;
+        const py = promptTarget.y - 34;
+
+        ctx.fillStyle = 'rgba(33, 44, 34, 0.92)';
+        ctx.strokeStyle = promptColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(px - textW / 2, py - 14, textW, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fefce8';
+        ctx.fillText(promptText, px, py + 1);
+        ctx.restore();
+    }
+}
+
+function drawCrosshair(ctx) {
+    const spreadGap = 8 + (player.weapon.spread * 38) + (player.currentRecoil * 1.8);
+    const tickLen = 8;
+
+    ctx.save();
+    ctx.translate(mouse.x, mouse.y);
+
+    if (player.isReloading) {
+        const progress = Math.min(1, player.reloadTimer / player.reloadDuration);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+        ctx.stroke();
+    }
+
+    const dirs = [
+        [1, 0], [-1, 0], [0, 1], [0, -1]
+    ];
+
+    dirs.forEach(([dx, dy]) => {
+        const x1 = dx * spreadGap;
+        const y1 = dy * spreadGap;
+        const x2 = dx * (spreadGap + tickLen);
+        const y2 = dy * (spreadGap + tickLen);
+
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = player.currentRecoil > 1 ? '#fde047' : '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    });
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = player.isReloading ? '#facc15' : '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+/**
+ * ==========================================
+ * 6. ASSET INSPECTOR MODE
+ * ==========================================
+ */
+function drawInspector() {
+    ctx.fillStyle = '#212c22';
+    ctx.fillRect(0, 0, width, height);
+    
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 24px Fredoka, Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SVG Asset Inspector (Release "I" to return)', width / 2, 52);
+
+    const keys = Object.keys(ASSETS);
+    const cols = 5;
+    const padding = 145;
+    const startX = width / 2 - ((cols - 1) * padding) / 2;
+    let startY = 155;
+
+    ctx.font = '13px monospace';
+    
+    keys.forEach((key, index) => {
+        const row = Math.floor(index / cols);
+        const col = index % cols;
+        const x = startX + col * padding;
+        const y = startY + row * padding;
+        
+        const img = ASSETS[key];
+        
+        ctx.fillStyle = '#2d3b2e';
+        ctx.beginPath();
+        ctx.roundRect(x - 56, y - 56, 112, 112, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(217, 179, 108, 0.5)';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(x, y);
+        const maxDim = Math.max(img.width, img.height);
+        let scale = 1;
+        if (maxDim < 32) scale = 2;
+        else if (maxDim > 96) scale = 92 / maxDim;
+        ctx.scale(scale, scale);
+        
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 4;
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        ctx.restore();
+        
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(key.toUpperCase(), x, y + 74);
+    });
+}
+
+// Start loading the SVG Data URIs
+loadAssets();
+
+</script>
+</body>
+</html>
